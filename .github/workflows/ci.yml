@@ -1,0 +1,37 @@
+name: CI Checks
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+  push:
+    branches:
+      - develop
+      - main
+
+jobs:
+  hygiene-and-security:
+    name: Repository Hygiene & Secret Guard
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Ensure no .env or private key files are committed
+        run: |
+          forbidden=$(git ls-files | grep -E '(^|/)\.env(\.|$)|\.pem$|\.key$|\.p12$|\.pfx$' | grep -vE '(^|/)\.env\.example$' || true)
+          if [ -n "$forbidden" ]; then
+            echo "ERROR: Forbidden secret/env file(s) tracked in Git:"
+            echo "$forbidden"
+            exit 1
+          fi
+          echo "No forbidden .env or key files found."
+
+      - name: Check for unresolved merge conflict markers
+        run: |
+          if git grep -nE '^(<<<<<<<|=======|>>>>>>>)' -- . ':!.github/workflows/ci.yml'; then
+            echo "ERROR: Unresolved merge conflict markers found."
+            exit 1
+          fi
+          echo "No merge conflict markers found."
