@@ -9,10 +9,10 @@ labels: enhancement
 <!-- What needs to be built or updated, and why. -->
 
 ## Assigned Area
-- [ ] Backend (Nitin — `feature/nitin`)
-- [ ] Database & Tenant Isolation (Akhilesh — `feature/akhilesh`)
-- [ ] Frontend (Hariram — `feature/hariram`)
-- [ ] Auth, Security & Integration (Vijay — `feature/vijay`)
+- [ ] Tenant dashboard + architecture + integration + leadership (Vijay — `feature/vijay`)
+- [ ] Frontend UI/UX (Nitin — `feature/nitin`)
+- [ ] Backend + authentication + APIs (Akhilesh Tiwari & Hariram — `feature/akhilesh`, `feature/hariram`)
+- [ ] Database + RLS + security testing (Akhilesh Tiwari & Hariram — `feature/akhilesh`, `feature/hariram`)
 
 ## Acceptance Criteria
 - [ ] 

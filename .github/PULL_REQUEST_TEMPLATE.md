@@ -6,10 +6,10 @@
 - [ ] `develop` -> `main` (stable, tested release)
 
 ## Developer / Area
-- [ ] Nitin (`feature/nitin`) — Backend development
-- [ ] Akhilesh (`feature/akhilesh`) — Database and tenant isolation
-- [ ] Hariram (`feature/hariram`) — Frontend development
-- [ ] Vijay (`feature/vijay`) — Authentication, security & integration
+- [ ] Vijay (`feature/vijay`) — Tenant dashboard + architecture + integration + leadership
+- [ ] Nitin (`feature/nitin`) — Frontend UI/UX
+- [ ] Akhilesh Tiwari (`feature/akhilesh`) — Backend + authentication + APIs / Database + RLS + security testing
+- [ ] Hariram (`feature/hariram`) — Backend + authentication + APIs / Database + RLS + security testing
 
 ## Changes Made
 - 

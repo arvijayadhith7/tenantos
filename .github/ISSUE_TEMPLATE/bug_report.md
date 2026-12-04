@@ -20,7 +20,7 @@ labels: bug
 <!-- What actually happened (include logs/screenshots if applicable). -->
 
 ## Area / Owner
-- [ ] Backend (Nitin)
-- [ ] Database / Tenant Isolation (Akhilesh)
-- [ ] Frontend (Hariram)
-- [ ] Auth / Security / Integration (Vijay)
+- [ ] Tenant dashboard / Architecture / Integration (Vijay)
+- [ ] Frontend UI/UX (Nitin)
+- [ ] Backend + Authentication + APIs (Akhilesh Tiwari & Hariram)
+- [ ] Database + RLS + Security testing (Akhilesh Tiwari & Hariram)

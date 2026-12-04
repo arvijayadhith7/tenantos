@@ -9,10 +9,10 @@ This document defines the official Git branching strategy, team responsibilities
 ```text
 main (Production-ready stable code — protected)
  └── develop (Combined integration & testing branch — protected)
-      ├── feature/nitin     (Backend development)
-      ├── feature/akhilesh  (Database & tenant isolation)
-      ├── feature/hariram   (Frontend development)
-      └── feature/vijay     (Authentication, security & integration)
+      ├── feature/vijay     (Tenant dashboard + architecture + integration + leadership)
+      ├── feature/nitin     (Frontend UI/UX)
+      ├── feature/akhilesh  (Backend + authentication + APIs / Database + RLS + security testing)
+      └── feature/hariram   (Backend + authentication + APIs / Database + RLS + security testing)
 ```
 
 | Branch | Purpose | Merges From | Merges Into | Direct Pushes |
@@ -32,10 +32,10 @@ main (Production-ready stable code — protected)
 
 | Developer | Assigned Branch | Primary Scope |
 | :--- | :--- | :--- |
-| **Nitin** | `feature/nitin` | Backend development (APIs, services, controllers, business logic) |
-| **Akhilesh** | `feature/akhilesh` | Database and tenant isolation (schemas, migrations, row/tenant scoping) |
-| **Hariram** | `feature/hariram` | Frontend development (UI components, pages, state, client integration) |
-| **Vijay** | `feature/vijay` | Authentication, security, and integration (auth, RBAC, middleware, CI/E2E) |
+| **Vijay** | `feature/vijay` | Tenant dashboard + architecture + integration + leadership |
+| **Nitin** | `feature/nitin` | Frontend UI/UX |
+| **Akhilesh Tiwari** | `feature/akhilesh` | Backend + authentication + APIs, Database + RLS + security testing |
+| **Hariram** | `feature/hariram` | Backend + authentication + APIs, Database + RLS + security testing |
 
 ---
 
