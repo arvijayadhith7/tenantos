@@ -20,7 +20,7 @@ labels: bug
 <!-- What actually happened (include logs/screenshots if applicable). -->
 
 ## Area / Owner
-- [ ] Backend (Member 1)
-- [ ] Database / Tenant Isolation (Member 2)
-- [ ] Frontend (Member 3)
-- [ ] Auth / Security / Integration (Member 4)
+- [ ] Backend (Nitin)
+- [ ] Database / Tenant Isolation (Akhilesh)
+- [ ] Frontend (Hariram)
+- [ ] Auth / Security / Integration (Vijay)

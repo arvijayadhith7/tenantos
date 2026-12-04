@@ -9,20 +9,20 @@ This document defines the official Git branching strategy, team responsibilities
 ```text
 main (Production-ready stable code — protected)
  └── develop (Combined integration & testing branch — protected)
-      ├── feature/member-1  (Backend development)
-      ├── feature/member-2  (Database & tenant isolation)
-      ├── feature/member-3  (Frontend development)
-      └── feature/member-4  (Authentication, security & integration)
+      ├── feature/nitin     (Backend development)
+      ├── feature/akhilesh  (Database & tenant isolation)
+      ├── feature/hariram   (Frontend development)
+      └── feature/vijay     (Authentication, security & integration)
 ```
 
 | Branch | Purpose | Merges From | Merges Into | Direct Pushes |
 | :--- | :--- | :--- | :--- | :--- |
 | `main` | Production-ready stable code | `develop` (via PR only) | — | **Forbidden** |
-| `develop` | Shared integration & testing branch | `feature/member-*` (via PR only) | `main` (via PR) | **Forbidden** |
-| `feature/member-1` | Member 1 independent workspace | `develop` | `develop` (via PR) | Member 1 only |
-| `feature/member-2` | Member 2 independent workspace | `develop` | `develop` (via PR) | Member 2 only |
-| `feature/member-3` | Member 3 independent workspace | `develop` | `develop` (via PR) | Member 3 only |
-| `feature/member-4` | Member 4 independent workspace | `develop` | `develop` (via PR) | Member 4 only |
+| `develop` | Shared integration & testing branch | `feature/*` (via PR only) | `main` (via PR) | **Forbidden** |
+| `feature/nitin` | Nitin's independent workspace | `develop` | `develop` (via PR) | Nitin only |
+| `feature/akhilesh` | Akhilesh's independent workspace | `develop` | `develop` (via PR) | Akhilesh only |
+| `feature/hariram` | Hariram's independent workspace | `develop` | `develop` (via PR) | Hariram only |
+| `feature/vijay` | Vijay's independent workspace | `develop` | `develop` (via PR) | Vijay only |
 
 ---
 
@@ -32,10 +32,10 @@ main (Production-ready stable code — protected)
 
 | Developer | Assigned Branch | Primary Scope |
 | :--- | :--- | :--- |
-| **Member 1** | `feature/member-1` | Backend development (APIs, services, controllers, business logic) |
-| **Member 2** | `feature/member-2` | Database and tenant isolation (schemas, migrations, row/tenant scoping) |
-| **Member 3** | `feature/member-3` | Frontend development (UI components, pages, state, client integration) |
-| **Member 4** | `feature/member-4` | Authentication, security, and integration (auth, RBAC, middleware, CI/E2E) |
+| **Nitin** | `feature/nitin` | Backend development (APIs, services, controllers, business logic) |
+| **Akhilesh** | `feature/akhilesh` | Database and tenant isolation (schemas, migrations, row/tenant scoping) |
+| **Hariram** | `feature/hariram` | Frontend development (UI components, pages, state, client integration) |
+| **Vijay** | `feature/vijay` | Authentication, security, and integration (auth, RBAC, middleware, CI/E2E) |
 
 ---
 
@@ -48,21 +48,21 @@ Always start by pulling the latest `develop` and merging it into your assigned b
 git checkout develop
 git pull origin develop
 
-git checkout feature/member-X
+git checkout feature/<your-name>
 git merge develop
 ```
-*(If `feature/member-X` does not exist locally yet, create/track it from `origin/feature/member-X` or `develop`:)*
+*(If `feature/<your-name>` does not exist locally yet, create/track it from `origin/feature/<your-name>` or `develop`:)*
 ```bash
 # If the branch already exists on GitHub:
 git fetch origin
-git checkout -b feature/member-X origin/feature/member-X
+git checkout -b feature/<your-name> origin/feature/<your-name>
 
 # Or if creating fresh from develop:
-git checkout -b feature/member-X develop
+git checkout -b feature/<your-name> develop
 ```
 
 ### Step 2: Complete your assigned tasks
-Work only on your assigned scope on `feature/member-X`.
+Work only on your assigned scope on `feature/<your-name>`.
 - **Never** commit `.env`, `.env.local`, API keys, certificates, or credentials.
 - **Never** modify another member's branch directly.
 
@@ -85,13 +85,13 @@ Common prefixes:
 
 ### Step 4: Push your branch to GitHub
 ```bash
-git push -u origin feature/member-X
+git push -u origin feature/<your-name>
 ```
 
 ### Step 5: Open a Pull Request targeting `develop`
 1. Go to GitHub and open a Pull Request:
    - **Base branch:** `develop`
-   - **Compare branch:** `feature/member-X`
+   - **Compare branch:** `feature/<your-name>`
 2. Fill out the PR template (`.github/PULL_REQUEST_TEMPLATE.md`).
 3. Ensure all CI checks pass and at least one teammate reviews and approves the PR.
 
@@ -121,7 +121,7 @@ Before opening a PR, always merge the latest `develop` into your feature branch 
 ```bash
 git checkout develop
 git pull origin develop
-git checkout feature/member-X
+git checkout feature/<your-name>
 git merge develop
 ```
 
@@ -141,7 +141,7 @@ If Git reports conflicts:
    ```bash
    git add <resolved-files>
    git commit -m "chore: resolve merge conflicts with develop"
-   git push origin feature/member-X
+   git push origin feature/<your-name>
    ```
 
 ---

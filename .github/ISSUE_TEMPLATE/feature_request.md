@@ -9,10 +9,10 @@ labels: enhancement
 <!-- What needs to be built or updated, and why. -->
 
 ## Assigned Area
-- [ ] Backend (Member 1 — `feature/member-1`)
-- [ ] Database & Tenant Isolation (Member 2 — `feature/member-2`)
-- [ ] Frontend (Member 3 — `feature/member-3`)
-- [ ] Auth, Security & Integration (Member 4 — `feature/member-4`)
+- [ ] Backend (Nitin — `feature/nitin`)
+- [ ] Database & Tenant Isolation (Akhilesh — `feature/akhilesh`)
+- [ ] Frontend (Hariram — `feature/hariram`)
+- [ ] Auth, Security & Integration (Vijay — `feature/vijay`)
 
 ## Acceptance Criteria
 - [ ] 

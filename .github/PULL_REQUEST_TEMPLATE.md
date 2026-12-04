@@ -6,10 +6,10 @@
 - [ ] `develop` -> `main` (stable, tested release)
 
 ## Developer / Area
-- [ ] Member 1 (`feature/member-1`) — Backend development
-- [ ] Member 2 (`feature/member-2`) — Database and tenant isolation
-- [ ] Member 3 (`feature/member-3`) — Frontend development
-- [ ] Member 4 (`feature/member-4`) — Authentication, security & integration
+- [ ] Nitin (`feature/nitin`) — Backend development
+- [ ] Akhilesh (`feature/akhilesh`) — Database and tenant isolation
+- [ ] Hariram (`feature/hariram`) — Frontend development
+- [ ] Vijay (`feature/vijay`) — Authentication, security & integration
 
 ## Changes Made
 - 
