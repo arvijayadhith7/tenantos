@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import type { SystemStateKind } from "../system/SystemStateScreen";
 import type { UserProfile, Workspace } from "../../types";
 import { brandingSchema } from "../../validations/schemas";
 
@@ -9,6 +10,7 @@ interface SettingsPageProps {
   onToggleDarkMode: (dark: boolean) => void;
   onUpdateUser: (user: UserProfile) => void;
   onUpdateWorkspace: (ws: Workspace) => void;
+  onPreviewState: (kind: SystemStateKind | "skeleton") => void;
   onNotify: (tone: "success" | "error" | "info", title: string, desc?: string) => void;
 }
 
@@ -19,6 +21,7 @@ export function SettingsPage({
   onToggleDarkMode,
   onUpdateUser,
   onUpdateWorkspace,
+  onPreviewState,
   onNotify,
 }: SettingsPageProps) {
   const [displayName, setDisplayName] = useState(user.displayName);
@@ -177,6 +180,38 @@ export function SettingsPage({
               </button>
             </div>
           </div>
+        </div>
+      </div>
+
+      <div className="card" style={{ marginTop: "18px" }}>
+        <h2 className="card-title" style={{ marginBottom: "6px" }}>
+          System &amp; Resilience State Previews
+        </h2>
+        <p className="card-sub" style={{ marginBottom: "14px" }}>
+          Preview how TenantOS handles offline, access-denied, suspended tenant, and loading states.
+        </p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
+          <button type="button" className="btn-light-pill" onClick={() => onPreviewState("offline")}>
+            No Internet
+          </button>
+          <button type="button" className="btn-light-pill" onClick={() => onPreviewState("unauthorized")}>
+            403 Access Denied
+          </button>
+          <button type="button" className="btn-light-pill" onClick={() => onPreviewState("not-found")}>
+            404 Not Found
+          </button>
+          <button type="button" className="btn-light-pill" onClick={() => onPreviewState("server-error")}>
+            500 Server Error
+          </button>
+          <button type="button" className="btn-light-pill" onClick={() => onPreviewState("tenant-suspended")}>
+            Suspended Tenant
+          </button>
+          <button type="button" className="btn-light-pill" onClick={() => onPreviewState("session-expired")}>
+            Session Expired
+          </button>
+          <button type="button" className="btn-light-pill" onClick={() => onPreviewState("skeleton")}>
+            Loading Skeleton
+          </button>
         </div>
       </div>
     </div>

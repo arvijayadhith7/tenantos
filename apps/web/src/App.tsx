@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "./components/layout/AppShell";
+import { DashboardSkeleton } from "./components/ui/Skeleton";
 import { ToastContainer } from "./components/ui/ToastContainer";
 import { ActivityPage } from "./features/activity/ActivityPage";
 import { AuthPages } from "./features/auth/AuthPages";
@@ -8,6 +9,7 @@ import { OnboardingPage } from "./features/onboarding/OnboardingPage";
 import { ProjectsPage } from "./features/projects/ProjectsPage";
 import { RolesPage } from "./features/roles/RolesPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
+import { SystemStateScreen, type SystemStateKind } from "./features/system/SystemStateScreen";
 import { TeamPage } from "./features/team/TeamPage";
 import { WorkspacesPage } from "./features/workspaces/WorkspacesPage";
 import { useToast } from "./hooks/useToast";
@@ -35,6 +37,10 @@ export default function App() {
   const [isDemoMode, setIsDemoMode] = useState(false);
   const [route, setRoute] = useState<AppRoute>("overview");
   const [darkMode, setDarkMode] = useState(false);
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== "undefined" ? navigator.onLine : true
+  );
+  const [previewState, setPreviewState] = useState<SystemStateKind | "skeleton" | null>(null);
 
   const [workspaces, setWorkspaces] = useState<Workspace[]>(INITIAL_WORKSPACES);
   const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>(INITIAL_WORKSPACES[0].id);
@@ -48,6 +54,17 @@ export default function App() {
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", darkMode ? "dark" : "light");
   }, [darkMode]);
+
+  useEffect(() => {
+    const goOnline = () => setIsOnline(true);
+    const goOffline = () => setIsOnline(false);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
 
   useEffect(() => {
     const token = localStorage.getItem("accessToken");
@@ -107,6 +124,15 @@ export default function App() {
     setRoute("overview");
   }
 
+  if (!isOnline) {
+    return (
+      <SystemStateScreen
+        kind="offline"
+        onPrimaryAction={() => setIsOnline(navigator.onLine)}
+      />
+    );
+  }
+
   if (!user) {
     return (
       <>
@@ -137,7 +163,31 @@ export default function App() {
         onLogout={() => void handleLogout()}
         isDemoMode={isDemoMode}
       >
-        {route === "overview" ? (
+        {previewState === "skeleton" ? (
+          <div>
+            <div style={{ marginBottom: "12px", display: "flex", justifyContent: "flex-end" }}>
+              <button type="button" className="btn-dark-pill" onClick={() => setPreviewState(null)}>
+                Exit Skeleton Preview
+              </button>
+            </div>
+            <DashboardSkeleton />
+          </div>
+        ) : previewState ? (
+          <SystemStateScreen
+            kind={previewState}
+            onPrimaryAction={() => {
+              if (previewState === "session-expired") {
+                setPreviewState(null);
+                void handleLogout();
+                return;
+              }
+              setPreviewState(null);
+              setRoute("overview");
+            }}
+            secondaryLabel="Exit Preview"
+            onSecondaryAction={() => setPreviewState(null)}
+          />
+        ) : route === "overview" ? (
           <OverviewDashboard
             user={user}
             workspaces={workspaces}
@@ -149,7 +199,7 @@ export default function App() {
           />
         ) : null}
 
-        {route === "onboarding" ? (
+        {!previewState && route === "onboarding" ? (
           <OnboardingPage
             workspaces={workspaces}
             onCreateWorkspace={(ws) => {
@@ -164,7 +214,7 @@ export default function App() {
           />
         ) : null}
 
-        {route === "workspaces" ? (
+        {!previewState && route === "workspaces" ? (
           <WorkspacesPage
             workspaces={workspaces}
             activeWorkspace={activeWorkspace}
@@ -182,7 +232,7 @@ export default function App() {
           />
         ) : null}
 
-        {route === "projects" ? (
+        {!previewState && route === "projects" ? (
           <ProjectsPage
             activeWorkspace={activeWorkspace}
             projects={projects}
@@ -207,7 +257,7 @@ export default function App() {
           />
         ) : null}
 
-        {route === "team" ? (
+        {!previewState && route === "team" ? (
           <TeamPage
             activeWorkspace={activeWorkspace}
             members={members}
@@ -234,7 +284,7 @@ export default function App() {
           />
         ) : null}
 
-        {route === "roles" ? (
+        {!previewState && route === "roles" ? (
           <RolesPage
             currentUserRole={user.platformRole}
             onChangeSimulatedRole={(role: RoleName) => {
@@ -244,11 +294,11 @@ export default function App() {
           />
         ) : null}
 
-        {route === "activity" ? (
+        {!previewState && route === "activity" ? (
           <ActivityPage activeWorkspace={activeWorkspace} activities={activities} />
         ) : null}
 
-        {route === "settings" ? (
+        {!previewState && route === "settings" ? (
           <SettingsPage
             user={user}
             activeWorkspace={activeWorkspace}
@@ -258,6 +308,7 @@ export default function App() {
             onUpdateWorkspace={(updated) =>
               setWorkspaces((prev) => prev.map((w) => (w.id === updated.id ? updated : w)))
             }
+            onPreviewState={(kind) => setPreviewState(kind)}
             onNotify={pushToast}
           />
         ) : null}
