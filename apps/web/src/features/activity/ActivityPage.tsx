@@ -93,7 +93,8 @@ export function ActivityPage({ activeWorkspace, activities }: ActivityPageProps)
           />
         ) : (
           <>
-            <table className="activity-table">
+            <div className="table-scroll">
+              <table className="activity-table">
               <thead>
                 <tr>
                   <th>Event ID</th>
@@ -116,7 +117,8 @@ export function ActivityPage({ activeWorkspace, activities }: ActivityPageProps)
                   </tr>
                 ))}
               </tbody>
-            </table>
+              </table>
+            </div>
             <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
           </>
         )}

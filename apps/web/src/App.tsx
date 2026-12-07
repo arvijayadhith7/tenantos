@@ -1,17 +1,32 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { AppShell } from "./components/layout/AppShell";
 import { DashboardSkeleton } from "./components/ui/Skeleton";
 import { ToastContainer } from "./components/ui/ToastContainer";
-import { ActivityPage } from "./features/activity/ActivityPage";
 import { AuthPages } from "./features/auth/AuthPages";
 import { OverviewDashboard } from "./features/dashboard/OverviewDashboard";
-import { OnboardingPage } from "./features/onboarding/OnboardingPage";
-import { ProjectsPage } from "./features/projects/ProjectsPage";
-import { RolesPage } from "./features/roles/RolesPage";
-import { SettingsPage } from "./features/settings/SettingsPage";
 import { SystemStateScreen, type SystemStateKind } from "./features/system/SystemStateScreen";
-import { TeamPage } from "./features/team/TeamPage";
-import { WorkspacesPage } from "./features/workspaces/WorkspacesPage";
+
+const ActivityPage = lazy(() =>
+  import("./features/activity/ActivityPage").then((m) => ({ default: m.ActivityPage }))
+);
+const OnboardingPage = lazy(() =>
+  import("./features/onboarding/OnboardingPage").then((m) => ({ default: m.OnboardingPage }))
+);
+const ProjectsPage = lazy(() =>
+  import("./features/projects/ProjectsPage").then((m) => ({ default: m.ProjectsPage }))
+);
+const RolesPage = lazy(() =>
+  import("./features/roles/RolesPage").then((m) => ({ default: m.RolesPage }))
+);
+const SettingsPage = lazy(() =>
+  import("./features/settings/SettingsPage").then((m) => ({ default: m.SettingsPage }))
+);
+const TeamPage = lazy(() =>
+  import("./features/team/TeamPage").then((m) => ({ default: m.TeamPage }))
+);
+const WorkspacesPage = lazy(() =>
+  import("./features/workspaces/WorkspacesPage").then((m) => ({ default: m.WorkspacesPage }))
+);
 import { useToast } from "./hooks/useToast";
 import {
   INITIAL_ACTIVITIES,
@@ -199,118 +214,122 @@ export default function App() {
           />
         ) : null}
 
-        {!previewState && route === "onboarding" ? (
-          <OnboardingPage
-            workspaces={workspaces}
-            onCreateWorkspace={(ws) => {
-              setWorkspaces((prev) => [ws, ...prev]);
-              recordActivity("Workspace", "Organization Provisioned", `Created ${ws.name}.`);
-            }}
-            onSelectWorkspace={(id) => {
-              handleSwitchWorkspace(id);
-              setRoute("overview");
-            }}
-            onNotify={pushToast}
-          />
-        ) : null}
+        {!previewState && route !== "overview" ? (
+          <Suspense fallback={<DashboardSkeleton />}>
+            {route === "onboarding" ? (
+              <OnboardingPage
+                workspaces={workspaces}
+                onCreateWorkspace={(ws) => {
+                  setWorkspaces((prev) => [ws, ...prev]);
+                  recordActivity("Workspace", "Organization Provisioned", `Created ${ws.name}.`);
+                }}
+                onSelectWorkspace={(id) => {
+                  handleSwitchWorkspace(id);
+                  setRoute("overview");
+                }}
+                onNotify={pushToast}
+              />
+            ) : null}
 
-        {!previewState && route === "workspaces" ? (
-          <WorkspacesPage
-            workspaces={workspaces}
-            activeWorkspace={activeWorkspace}
-            currentUserRole={user.platformRole}
-            onSwitchWorkspace={handleSwitchWorkspace}
-            onCreateWorkspace={(ws) => {
-              setWorkspaces((prev) => [ws, ...prev]);
-              recordActivity("Workspace", "Workspace Created", `Created ${ws.name}.`);
-            }}
-            onUpdateWorkspace={(updated) => {
-              setWorkspaces((prev) => prev.map((w) => (w.id === updated.id ? updated : w)));
-              recordActivity("Workspace", "Workspace Updated", `Updated ${updated.name}.`);
-            }}
-            onNotify={pushToast}
-          />
-        ) : null}
+            {route === "workspaces" ? (
+              <WorkspacesPage
+                workspaces={workspaces}
+                activeWorkspace={activeWorkspace}
+                currentUserRole={user.platformRole}
+                onSwitchWorkspace={handleSwitchWorkspace}
+                onCreateWorkspace={(ws) => {
+                  setWorkspaces((prev) => [ws, ...prev]);
+                  recordActivity("Workspace", "Workspace Created", `Created ${ws.name}.`);
+                }}
+                onUpdateWorkspace={(updated) => {
+                  setWorkspaces((prev) => prev.map((w) => (w.id === updated.id ? updated : w)));
+                  recordActivity("Workspace", "Workspace Updated", `Updated ${updated.name}.`);
+                }}
+                onNotify={pushToast}
+              />
+            ) : null}
 
-        {!previewState && route === "projects" ? (
-          <ProjectsPage
-            activeWorkspace={activeWorkspace}
-            projects={projects}
-            currentUserRole={user.platformRole}
-            ownerName={user.displayName}
-            onCreateProject={(prj) => {
-              setProjects((prev) => [prj, ...prev]);
-              recordActivity("Project", "Project Created", `Created ${prj.name} (${prj.key}).`);
-            }}
-            onUpdateProject={(prj) => {
-              setProjects((prev) => prev.map((p) => (p.id === prj.id ? prj : p)));
-              recordActivity("Project", "Project Updated", `Updated ${prj.name}.`);
-            }}
-            onDeleteProject={(id) => {
-              const target = projects.find((p) => p.id === id);
-              setProjects((prev) => prev.filter((p) => p.id !== id));
-              if (target) {
-                recordActivity("Project", "Project Deleted", `Deleted ${target.name}.`);
-              }
-            }}
-            onNotify={pushToast}
-          />
-        ) : null}
+            {route === "projects" ? (
+              <ProjectsPage
+                activeWorkspace={activeWorkspace}
+                projects={projects}
+                currentUserRole={user.platformRole}
+                ownerName={user.displayName}
+                onCreateProject={(prj) => {
+                  setProjects((prev) => [prj, ...prev]);
+                  recordActivity("Project", "Project Created", `Created ${prj.name} (${prj.key}).`);
+                }}
+                onUpdateProject={(prj) => {
+                  setProjects((prev) => prev.map((p) => (p.id === prj.id ? prj : p)));
+                  recordActivity("Project", "Project Updated", `Updated ${prj.name}.`);
+                }}
+                onDeleteProject={(id) => {
+                  const target = projects.find((p) => p.id === id);
+                  setProjects((prev) => prev.filter((p) => p.id !== id));
+                  if (target) {
+                    recordActivity("Project", "Project Deleted", `Deleted ${target.name}.`);
+                  }
+                }}
+                onNotify={pushToast}
+              />
+            ) : null}
 
-        {!previewState && route === "team" ? (
-          <TeamPage
-            activeWorkspace={activeWorkspace}
-            members={members}
-            invitations={invitations}
-            currentUserRole={user.platformRole}
-            invitedBy={user.displayName}
-            onInviteMember={(inv) => {
-              setInvitations((prev) => [inv, ...prev]);
-              recordActivity("User", "Member Invited", `Invited ${inv.email} as ${inv.role}.`);
-            }}
-            onRevokeInvite={(id) => setInvitations((prev) => prev.filter((i) => i.id !== id))}
-            onUpdateMember={(updated) => {
-              setMembers((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
-              recordActivity("Security", "Member Updated", `Updated ${updated.name} (${updated.role}).`);
-            }}
-            onRemoveMember={(id) => {
-              const target = members.find((m) => m.id === id);
-              setMembers((prev) => prev.filter((m) => m.id !== id));
-              if (target) {
-                recordActivity("User", "Member Removed", `Removed ${target.name}.`);
-              }
-            }}
-            onNotify={pushToast}
-          />
-        ) : null}
+            {route === "team" ? (
+              <TeamPage
+                activeWorkspace={activeWorkspace}
+                members={members}
+                invitations={invitations}
+                currentUserRole={user.platformRole}
+                invitedBy={user.displayName}
+                onInviteMember={(inv) => {
+                  setInvitations((prev) => [inv, ...prev]);
+                  recordActivity("User", "Member Invited", `Invited ${inv.email} as ${inv.role}.`);
+                }}
+                onRevokeInvite={(id) => setInvitations((prev) => prev.filter((i) => i.id !== id))}
+                onUpdateMember={(updated) => {
+                  setMembers((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
+                  recordActivity("Security", "Member Updated", `Updated ${updated.name} (${updated.role}).`);
+                }}
+                onRemoveMember={(id) => {
+                  const target = members.find((m) => m.id === id);
+                  setMembers((prev) => prev.filter((m) => m.id !== id));
+                  if (target) {
+                    recordActivity("User", "Member Removed", `Removed ${target.name}.`);
+                  }
+                }}
+                onNotify={pushToast}
+              />
+            ) : null}
 
-        {!previewState && route === "roles" ? (
-          <RolesPage
-            currentUserRole={user.platformRole}
-            onChangeSimulatedRole={(role: RoleName) => {
-              setUser((prev) => (prev ? { ...prev, platformRole: role } : prev));
-              pushToast("info", "Role preview updated", `UI now reflects ${role} permissions.`);
-            }}
-          />
-        ) : null}
+            {route === "roles" ? (
+              <RolesPage
+                currentUserRole={user.platformRole}
+                onChangeSimulatedRole={(role: RoleName) => {
+                  setUser((prev) => (prev ? { ...prev, platformRole: role } : prev));
+                  pushToast("info", "Role preview updated", `UI now reflects ${role} permissions.`);
+                }}
+              />
+            ) : null}
 
-        {!previewState && route === "activity" ? (
-          <ActivityPage activeWorkspace={activeWorkspace} activities={activities} />
-        ) : null}
+            {route === "activity" ? (
+              <ActivityPage activeWorkspace={activeWorkspace} activities={activities} />
+            ) : null}
 
-        {!previewState && route === "settings" ? (
-          <SettingsPage
-            user={user}
-            activeWorkspace={activeWorkspace}
-            darkMode={darkMode}
-            onToggleDarkMode={setDarkMode}
-            onUpdateUser={setUser}
-            onUpdateWorkspace={(updated) =>
-              setWorkspaces((prev) => prev.map((w) => (w.id === updated.id ? updated : w)))
-            }
-            onPreviewState={(kind) => setPreviewState(kind)}
-            onNotify={pushToast}
-          />
+            {route === "settings" ? (
+              <SettingsPage
+                user={user}
+                activeWorkspace={activeWorkspace}
+                darkMode={darkMode}
+                onToggleDarkMode={setDarkMode}
+                onUpdateUser={setUser}
+                onUpdateWorkspace={(updated) =>
+                  setWorkspaces((prev) => prev.map((w) => (w.id === updated.id ? updated : w)))
+                }
+                onPreviewState={(kind) => setPreviewState(kind)}
+                onNotify={pushToast}
+              />
+            ) : null}
+          </Suspense>
         ) : null}
       </AppShell>
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />

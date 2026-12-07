@@ -30,6 +30,7 @@ export function ProjectsPage({
 }: ProjectsPageProps) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [sortBy, setSortBy] = useState<"updated" | "name" | "progress">("updated");
   const [page, setPage] = useState(1);
 
   const [formOpen, setFormOpen] = useState(false);
@@ -47,7 +48,7 @@ export function ProjectsPage({
   const canDelete = currentUserRole === "Owner" || currentUserRole === "Admin";
 
   const scopedProjects = useMemo(() => {
-    return projects
+    const filtered = projects
       .filter((p) => p.workspaceId === activeWorkspace.id)
       .filter((p) => {
         const matchStatus = statusFilter === "All" || p.status === statusFilter;
@@ -59,7 +60,12 @@ export function ProjectsPage({
           p.description.toLowerCase().includes(q);
         return matchStatus && matchSearch;
       });
-  }, [projects, activeWorkspace.id, search, statusFilter]);
+    return [...filtered].sort((a, b) => {
+      if (sortBy === "name") return a.name.localeCompare(b.name);
+      if (sortBy === "progress") return b.progressPct - a.progressPct;
+      return b.updatedAt.localeCompare(a.updatedAt);
+    });
+  }, [projects, activeWorkspace.id, search, statusFilter, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(scopedProjects.length / PAGE_SIZE));
   const pagedProjects = scopedProjects.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
@@ -151,12 +157,23 @@ export function ProjectsPage({
                 setStatusFilter(e.target.value);
                 setPage(1);
               }}
+              aria-label="Filter by project status"
             >
               <option value="All">Status: All</option>
               <option value="Active">Active</option>
               <option value="In Progress">In Progress</option>
               <option value="Completed">Completed</option>
               <option value="Archived">Archived</option>
+            </select>
+            <select
+              className="filter-select"
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as "updated" | "name" | "progress")}
+              aria-label="Sort projects"
+            >
+              <option value="updated">Sort: Recently Updated</option>
+              <option value="name">Sort: Name (A–Z)</option>
+              <option value="progress">Sort: Progress</option>
             </select>
           </div>
         </div>
@@ -170,7 +187,8 @@ export function ProjectsPage({
           />
         ) : (
           <>
-            <table className="activity-table">
+            <div className="table-scroll">
+              <table className="activity-table">
               <thead>
                 <tr>
                   <th>Key</th>
@@ -222,7 +240,8 @@ export function ProjectsPage({
                   </tr>
                 ))}
               </tbody>
-            </table>
+              </table>
+            </div>
             <Pagination page={page} totalPages={totalPages} onPageChange={setPage} />
           </>
         )}

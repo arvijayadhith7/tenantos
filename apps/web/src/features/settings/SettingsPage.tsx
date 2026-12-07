@@ -98,7 +98,12 @@ export function SettingsPage({
           <h2 className="card-title" style={{ marginBottom: "14px" }}>
             Organization &amp; Branding Settings
           </h2>
-          <form onSubmit={handleSaveWorkspace}>
+          {user.platformRole === "Member" ? (
+            <p className="card-sub" style={{ margin: 0 }}>
+              Organization and branding settings are restricted to Workspace Owners and Admins.
+            </p>
+          ) : (
+            <form onSubmit={handleSaveWorkspace}>
             <div className="grid-2">
               <div className="field">
                 <label>Workspace Name</label>
@@ -122,7 +127,8 @@ export function SettingsPage({
             <button type="submit" className="btn-dark-pill">
               Save Branding
             </button>
-          </form>
+            </form>
+          )}
         </div>
       </div>
 

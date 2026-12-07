@@ -333,7 +333,8 @@ export function OverviewDashboard({
             </div>
           </div>
 
-          <table className="activity-table">
+          <div className="table-scroll">
+            <table className="activity-table">
             <thead>
               <tr>
                 <th style={{ width: "32px" }} />
@@ -357,6 +358,7 @@ export function OverviewDashboard({
                     <td>
                       <input
                         type="checkbox"
+                        aria-label={`Select event ${item.id}`}
                         checked={Boolean(selectedRows[item.id])}
                         onChange={(e) =>
                           setSelectedRows((prev) => ({
@@ -378,7 +380,8 @@ export function OverviewDashboard({
                 );
               })}
             </tbody>
-          </table>
+            </table>
+          </div>
         </div>
       </section>
     </>

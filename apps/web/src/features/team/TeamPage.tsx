@@ -121,7 +121,8 @@ export function TeamPage({
             description="Invite teammates to collaborate in this organization."
           />
         ) : (
-          <table className="activity-table">
+          <div className="table-scroll">
+            <table className="activity-table">
             <thead>
               <tr>
                 <th>Member</th>
@@ -206,6 +207,7 @@ export function TeamPage({
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 
@@ -218,7 +220,8 @@ export function TeamPage({
             No pending invitations for {activeWorkspace.name}.
           </p>
         ) : (
-          <table className="activity-table">
+          <div className="table-scroll">
+            <table className="activity-table">
             <thead>
               <tr>
                 <th>Email</th>
@@ -257,6 +260,7 @@ export function TeamPage({
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
 

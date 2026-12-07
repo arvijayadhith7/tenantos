@@ -1934,6 +1934,7 @@ select {
   0% {
     background-position: -400px 0;
   }
+
   100% {
     background-position: 400px 0;
   }
@@ -1944,4 +1945,46 @@ select {
   background: linear-gradient(90deg, var(--bg-subtle) 25%, #e5e7eb 50%, var(--bg-subtle) 75%);
   background-size: 800px 100%;
   animation: shimmer 1.4s infinite linear;
+}
+
+
+/* ==================== ACCESSIBILITY & MOBILE RESPONSIVE POLISH ==================== */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent-coral);
+  outline-offset: 2px;
+}
+
+.table-scroll {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 560px) {
+  .profile-meta {
+    display: none;
+  }
+  .profile-pill {
+    padding: 4px;
+  }
+  .topbar-right {
+    gap: 6px;
+  }
+  .tenant-select-pill {
+    max-width: 120px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
