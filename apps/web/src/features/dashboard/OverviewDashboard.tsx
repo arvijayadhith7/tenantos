@@ -357,31 +357,37 @@ export function OverviewDashboard({
               </button>
             </div>
 
-            <div className="db-cards-row">
-              {popularDishes.map((dish, idx) => (
-                <div
-                  key={dish.id}
-                  className={`db-card ${idx === 0 ? "dark" : "coral"}`}
-                  style={{
-                    cursor: "pointer",
-                    background: idx === 1 ? activeRestaurant.accentColor : undefined,
-                  }}
-                  onClick={() => onNavigate("pos")}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span className="db-chip">{dish.vegType}</span>
-                    <span style={{ fontSize: "12px", opacity: 0.9 }}>
-                      {cur}
-                      {dish.price}
-                    </span>
+            {popularDishes.length === 0 ? (
+              <p className="card-sub" style={{ margin: "8px 0 0" }}>
+                No menu items yet for {activeRestaurant.name}. Add dishes in Menu Management.
+              </p>
+            ) : (
+              <div className="db-cards-row">
+                {popularDishes.map((dish, idx) => (
+                  <div
+                    key={dish.id}
+                    className={`db-card ${idx === 0 ? "dark" : "coral"}`}
+                    style={{
+                      cursor: "pointer",
+                      background: idx === 1 ? activeRestaurant.accentColor : undefined,
+                    }}
+                    onClick={() => onNavigate("pos")}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <span className="db-chip">{dish.vegType}</span>
+                      <span style={{ fontSize: "12px", opacity: 0.9 }}>
+                        {cur}
+                        {dish.price}
+                      </span>
+                    </div>
+                    <div>
+                      <div className="db-name">{dish.name}</div>
+                      <div className="db-sub">{dish.soldCount} orders served</div>
+                    </div>
                   </div>
-                  <div>
-                    <div className="db-name">{dish.name}</div>
-                    <div className="db-sub">{dish.soldCount} orders served</div>
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
@@ -423,25 +429,33 @@ export function OverviewDashboard({
                 </tr>
               </thead>
               <tbody>
-                {filteredTxns.map((txn) => (
-                  <tr key={txn.id}>
-                    <td style={{ fontWeight: 600 }}>{txn.id}</td>
-                    <td>{txn.orderNumber}</td>
-                    <td style={{ color: "var(--text-secondary)" }}>{txn.cashierName}</td>
-                    <td>{txn.paymentMethod}</td>
-                    <td style={{ fontWeight: 600 }}>
-                      {cur}
-                      {txn.amount.toFixed(2)}
+                {filteredTxns.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} style={{ textAlign: "center", color: "var(--text-secondary)", padding: "24px 10px" }}>
+                      No transactions match your filter.
                     </td>
-                    <td>
-                      <span
-                        className={`status-dot ${txn.status === "Paid" ? "completed" : "pending"}`}
-                      />
-                      {txn.status}
-                    </td>
-                    <td style={{ color: "var(--text-secondary)" }}>{txn.createdAt}</td>
                   </tr>
-                ))}
+                ) : (
+                  filteredTxns.map((txn) => (
+                    <tr key={txn.id}>
+                      <td style={{ fontWeight: 600 }}>{txn.id}</td>
+                      <td>{txn.orderNumber}</td>
+                      <td style={{ color: "var(--text-secondary)" }}>{txn.cashierName}</td>
+                      <td>{txn.paymentMethod}</td>
+                      <td style={{ fontWeight: 600 }}>
+                        {cur}
+                        {txn.amount.toFixed(2)}
+                      </td>
+                      <td>
+                        <span
+                          className={`status-dot ${txn.status === "Paid" ? "completed" : "pending"}`}
+                        />
+                        {txn.status}
+                      </td>
+                      <td style={{ color: "var(--text-secondary)" }}>{txn.createdAt}</td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>

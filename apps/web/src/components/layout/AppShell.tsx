@@ -44,7 +44,11 @@ const NAV_ITEMS: NavItem[] = [
   { id: "orders", label: "Orders" },
   { id: "billing", label: "Billing", requiredPerm: "billing:view" },
   { id: "reports", label: "Reports", requiredPerm: "reports:view" },
+];
+
+const MOBILE_EXTRA_ITEMS: NavItem[] = [
   { id: "team", label: "Team", requiredPerm: "users:manage" },
+  { id: "roles", label: "Roles" },
   { id: "activity", label: "Audit", requiredPerm: "reports:view" },
   { id: "settings", label: "Settings" },
 ];
@@ -257,7 +261,7 @@ export function AppShell({
       {mobileMenuOpen ? (
         <div className="mobile-drawer card" style={{ marginBottom: "16px" }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-            {visibleNavItems.map((item) => (
+            {[...visibleNavItems, ...MOBILE_EXTRA_ITEMS.filter((i) => !i.requiredPerm || userPerms.includes(i.requiredPerm))].map((item) => (
               <button
                 key={item.id}
                 type="button"
