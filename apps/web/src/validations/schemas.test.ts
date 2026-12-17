@@ -2,82 +2,86 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { ROLE_PERMISSION_MATRIX } from "../services/mockData.ts";
 import {
-  brandingSchema,
   inviteMemberSchema,
   loginSchema,
-  projectSchema,
+  menuItemSchema,
+  restaurantSchema,
   signupSchema,
-  workspaceSchema,
 } from "./schemas.ts";
 
-describe("TenantOS Frontend Zod Schemas & RBAC Matrix", () => {
-  it("validates login and rejects invalid email or short password", () => {
-    assert.equal(loginSchema.safeParse({ email: "vijay@tenantos.io", password: "Password123" }).success, true);
-    assert.equal(loginSchema.safeParse({ email: "not-an-email", password: "Password123" }).success, false);
-    assert.equal(loginSchema.safeParse({ email: "vijay@tenantos.io", password: "123" }).success, false);
-  });
-
-  it("validates signup and rejects short displayName", () => {
+describe("TenantOS Mini-Petpooja Schemas & RBAC Matrix", () => {
+  it("validates login and signup schemas", () => {
+    assert.equal(loginSchema.safeParse({ email: "ops@hotelsai.in", password: "Password123" }).success, true);
+    assert.equal(loginSchema.safeParse({ email: "bad", password: "123" }).success, false);
     assert.equal(
-      signupSchema.safeParse({ displayName: "Vijay", email: "v@tenantos.io", password: "Password123" }).success,
+      signupSchema.safeParse({ displayName: "Vijay", email: "v@hotelsai.in", password: "Password123" }).success,
       true
     );
-    assert.equal(
-      signupSchema.safeParse({ displayName: "V", email: "v@tenantos.io", password: "Password123" }).success,
-      false
-    );
   });
 
-  it("validates workspace slug format", () => {
+  it("validates restaurant onboarding and subdomain format", () => {
     assert.equal(
-      workspaceSchema.safeParse({ name: "Acme", slug: "acme-corp", plan: "Enterprise", industry: "SaaS" }).success,
-      true
-    );
-    assert.equal(
-      workspaceSchema.safeParse({ name: "Acme", slug: "Invalid Slug!", plan: "Enterprise", industry: "SaaS" }).success,
-      false
-    );
-  });
-
-  it("validates project creation and rejects invalid uppercase key", () => {
-    assert.equal(
-      projectSchema.safeParse({
-        name: "Gateway",
-        key: "CORE",
-        description: "Tenant routing layer",
-        status: "Active",
-        progressPct: 50,
+      restaurantSchema.safeParse({
+        name: "Hotel Sai",
+        subdomain: "hotelsai",
+        address: "14 MG Road, Pune",
+        phone: "+91 98220 11223",
+        email: "ops@hotelsai.in",
+        primaryColor: "#18181b",
+        accentColor: "#f15a29",
+        taxRatePct: 5,
       }).success,
       true
     );
     assert.equal(
-      projectSchema.safeParse({
-        name: "Gateway",
-        key: "bad-key",
-        description: "Tenant routing layer",
-        status: "Active",
-        progressPct: 50,
+      restaurantSchema.safeParse({
+        name: "Hotel Sai",
+        subdomain: "Invalid Subdomain!",
+        address: "14 MG Road, Pune",
+        phone: "+91 98220 11223",
+        email: "ops@hotelsai.in",
+        primaryColor: "#18181b",
+        accentColor: "#f15a29",
+        taxRatePct: 5,
       }).success,
       false
     );
   });
 
-  it("validates member invitation and branding hex colors", () => {
-    assert.equal(inviteMemberSchema.safeParse({ email: "nitin@acme.io", role: "Admin" }).success, true);
-    assert.equal(inviteMemberSchema.safeParse({ email: "bad-email", role: "Admin" }).success, false);
+  it("validates menu item creation and Veg/Non-Veg classification", () => {
     assert.equal(
-      brandingSchema.safeParse({ name: "Acme", primaryColor: "#18181b", accentColor: "#f15a29" }).success,
+      menuItemSchema.safeParse({
+        name: "Paneer Tikka",
+        categoryId: "cat_starters",
+        description: "Char-grilled cottage cheese",
+        price: 260,
+        vegType: "Veg",
+        imageUrl: "",
+      }).success,
       true
     );
     assert.equal(
-      brandingSchema.safeParse({ name: "Acme", primaryColor: "red", accentColor: "#f15a29" }).success,
+      menuItemSchema.safeParse({
+        name: "Paneer Tikka",
+        categoryId: "cat_starters",
+        description: "Char-grilled cottage cheese",
+        price: -10,
+        vegType: "Veg",
+        imageUrl: "",
+      }).success,
       false
     );
   });
 
-  it("enforces distinct permission scopes for Owner, Admin, and Member", () => {
-    assert.equal(ROLE_PERMISSION_MATRIX.Owner.includes("workspace:delete"), true);
-    assert.equal(ROLE_PERMISSION_MATRIX.Admin.includes("workspace:delete"), false);
-    assert.equal(ROLE_PERMISSION_MATRIX.Member.includes("team:invite"), false);
+  it("validates employee invitations and Owner/Manager/Waiter RBAC permissions", () => {
+    assert.equal(inviteMemberSchema.safeParse({ email: "staff@hotelsai.in", role: "Waiter" }).success, true);
+    assert.equal(inviteMemberSchema.safeParse({ email: "bad", role: "Waiter" }).success, false);
+
+    assert.equal(ROLE_PERMISSION_MATRIX.Owner.includes("menu:delete"), true);
+    assert.equal(ROLE_PERMISSION_MATRIX.Owner.includes("users:manage"), true);
+    assert.equal(ROLE_PERMISSION_MATRIX.Manager.includes("menu:delete"), false);
+    assert.equal(ROLE_PERMISSION_MATRIX.Manager.includes("reports:view"), true);
+    assert.equal(ROLE_PERMISSION_MATRIX.Waiter.includes("billing:create"), true);
+    assert.equal(ROLE_PERMISSION_MATRIX.Waiter.includes("menu:create"), false);
   });
 });

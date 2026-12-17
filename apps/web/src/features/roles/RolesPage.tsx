@@ -9,15 +9,15 @@ interface RolesPageProps {
 const ROLES: { name: RoleName; summary: string }[] = [
   {
     name: "Owner",
-    summary: "Full organization control including workspace deletion, billing, and role governance.",
+    summary: "Full restaurant administration: staff, menu, billing, reports, and branding settings.",
   },
   {
-    name: "Admin",
-    summary: "Manage team members, invitations, projects, and workspace settings.",
+    name: "Manager",
+    summary: "Manage permitted menu items, orders, billing operations, and sales reports.",
   },
   {
-    name: "Member",
-    summary: "Create and update assigned projects and inspect personal activity history.",
+    name: "Waiter",
+    summary: "View available menu, create orders, and access authorized Quick Billing POS actions.",
   },
 ];
 
@@ -26,21 +26,22 @@ export function RolesPage({ currentUserRole, onChangeSimulatedRole }: RolesPageP
     <div>
       <div className="greeting-row">
         <div>
-          <h1 className="greeting-title">Roles &amp; Permissions</h1>
+          <h1 className="greeting-title">Roles &amp; Permissions (RBAC)</h1>
           <p className="greeting-sub">
-            Role-based UI visibility (backend authorization remains mandatory on every API call).
+            Switch roles to test Owner, Manager, and Waiter UI experiences (backend enforces actual
+            authorization).
           </p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <span className="card-sub">Preview UI as role:</span>
+          <span className="card-sub">Preview UI as:</span>
           <select
             className="filter-select"
             value={currentUserRole}
             onChange={(e) => onChangeSimulatedRole(e.target.value as RoleName)}
           >
             <option value="Owner">Owner</option>
-            <option value="Admin">Admin</option>
-            <option value="Member">Member</option>
+            <option value="Manager">Manager</option>
+            <option value="Waiter">Waiter</option>
           </select>
         </div>
       </div>

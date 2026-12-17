@@ -26,35 +26,30 @@ export const resetPasswordSchema = z
     path: ["confirmPassword"],
   });
 
-export const workspaceSchema = z.object({
-  name: z.string().min(2, "Workspace name is required").max(80),
-  slug: z
+export const restaurantSchema = z.object({
+  name: z.string().min(2, "Restaurant name is required").max(80),
+  subdomain: z
     .string()
-    .min(2, "Slug must be at least 2 characters")
+    .min(2, "Subdomain must be at least 2 characters")
     .regex(/^[a-z0-9-]+$/, "Use lowercase letters, numbers, and hyphens only"),
-  plan: z.enum(["Starter", "Growth", "Enterprise"]),
-  industry: z.string().min(2, "Industry is required"),
+  address: z.string().min(4, "Address is required").max(200),
+  phone: z.string().min(7, "Contact phone is required").max(20),
+  email: z.string().email("Enter a valid restaurant email"),
+  primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Enter a valid hex color"),
+  accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Enter a valid hex color"),
+  taxRatePct: z.coerce.number().min(0).max(30),
 });
 
-export const projectSchema = z.object({
-  name: z.string().min(2, "Project name is required").max(100),
-  key: z
-    .string()
-    .min(2, "Key must be 2–8 characters")
-    .max(8)
-    .regex(/^[A-Z0-9]+$/, "Use uppercase letters and numbers only"),
-  description: z.string().min(4, "Provide a short project description").max(300),
-  status: z.enum(["Active", "In Progress", "Completed", "Archived"]),
-  progressPct: z.coerce.number().min(0).max(100),
+export const menuItemSchema = z.object({
+  name: z.string().min(2, "Dish name is required").max(100),
+  categoryId: z.string().min(1, "Select a category"),
+  description: z.string().min(3, "Provide a short description").max(250),
+  price: z.coerce.number().positive("Price must be greater than 0"),
+  vegType: z.enum(["Veg", "Non-Veg"]),
+  imageUrl: z.string().url("Enter a valid image URL").optional().or(z.literal("")),
 });
 
 export const inviteMemberSchema = z.object({
-  email: z.string().email("Enter a valid email address"),
-  role: z.enum(["Owner", "Admin", "Member"]),
-});
-
-export const brandingSchema = z.object({
-  name: z.string().min(2, "Workspace display name is required"),
-  primaryColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Enter a valid 6-digit hex color"),
-  accentColor: z.string().regex(/^#[0-9a-fA-F]{6}$/, "Enter a valid 6-digit hex color"),
+  email: z.string().email("Enter a valid employee email"),
+  role: z.enum(["Owner", "Manager", "Waiter"]),
 });

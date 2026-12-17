@@ -1,36 +1,48 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import type { RestaurantTenant, UserProfile } from "../../types";
+import { restaurantSchema } from "../../validations/schemas";
 import type { SystemStateKind } from "../system/SystemStateScreen";
-import type { UserProfile, Workspace } from "../../types";
-import { brandingSchema } from "../../validations/schemas";
 
 interface SettingsPageProps {
   user: UserProfile;
-  activeWorkspace: Workspace;
+  activeRestaurant: RestaurantTenant;
   darkMode: boolean;
   onToggleDarkMode: (dark: boolean) => void;
   onUpdateUser: (user: UserProfile) => void;
-  onUpdateWorkspace: (ws: Workspace) => void;
+  onUpdateRestaurant: (tenant: RestaurantTenant) => void;
   onPreviewState: (kind: SystemStateKind | "skeleton") => void;
   onNotify: (tone: "success" | "error" | "info", title: string, desc?: string) => void;
 }
 
 export function SettingsPage({
   user,
-  activeWorkspace,
+  activeRestaurant,
   darkMode,
   onToggleDarkMode,
   onUpdateUser,
-  onUpdateWorkspace,
+  onUpdateRestaurant,
   onPreviewState,
   onNotify,
 }: SettingsPageProps) {
   const [displayName, setDisplayName] = useState(user.displayName);
-  const [wsName, setWsName] = useState(activeWorkspace.name);
-  const [industry, setIndustry] = useState(activeWorkspace.industry);
-  const [primaryColor, setPrimaryColor] = useState(activeWorkspace.primaryColor);
-  const [accentColor, setAccentColor] = useState(activeWorkspace.accentColor);
-  const [emailAlerts, setEmailAlerts] = useState(true);
+  const [name, setName] = useState(activeRestaurant.name);
+  const [address, setAddress] = useState(activeRestaurant.address);
+  const [phone, setPhone] = useState(activeRestaurant.phone);
+  const [email, setEmail] = useState(activeRestaurant.email);
+  const [logoUrl, setLogoUrl] = useState(activeRestaurant.logoUrl ?? "");
+  const [accentColor, setAccentColor] = useState(activeRestaurant.accentColor);
+  const [taxRatePct, setTaxRatePct] = useState(activeRestaurant.taxRatePct);
   const [error, setError] = useState("");
+
+  useEffect(() => {
+    setName(activeRestaurant.name);
+    setAddress(activeRestaurant.address);
+    setPhone(activeRestaurant.phone);
+    setEmail(activeRestaurant.email);
+    setLogoUrl(activeRestaurant.logoUrl ?? "");
+    setAccentColor(activeRestaurant.accentColor);
+    setTaxRatePct(activeRestaurant.taxRatePct);
+  }, [activeRestaurant]);
 
   function handleSaveProfile(e: FormEvent) {
     e.preventDefault();
@@ -43,31 +55,43 @@ export function SettingsPage({
     onNotify("success", "Profile updated", "Personal account details saved.");
   }
 
-  function handleSaveWorkspace(e: FormEvent) {
+  function handleSaveRestaurant(e: FormEvent) {
     e.preventDefault();
-    const parsed = brandingSchema.safeParse({ name: wsName, primaryColor, accentColor });
+    const parsed = restaurantSchema.safeParse({
+      name,
+      subdomain: activeRestaurant.subdomain,
+      address,
+      phone,
+      email,
+      primaryColor: activeRestaurant.primaryColor,
+      accentColor,
+      taxRatePct,
+    });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? "Invalid workspace settings");
+      setError(parsed.error.issues[0]?.message ?? "Invalid restaurant settings");
       return;
     }
     setError("");
-    onUpdateWorkspace({
-      ...activeWorkspace,
+    onUpdateRestaurant({
+      ...activeRestaurant,
       name: parsed.data.name,
-      industry,
-      primaryColor: parsed.data.primaryColor,
+      address: parsed.data.address,
+      phone: parsed.data.phone,
+      email: parsed.data.email,
+      logoUrl: logoUrl || undefined,
       accentColor: parsed.data.accentColor,
+      taxRatePct: parsed.data.taxRatePct,
     });
-    onNotify("success", "Workspace & branding updated", `${parsed.data.name} saved.`);
+    onNotify("success", "Restaurant settings saved", `${parsed.data.name} branding & tax updated.`);
   }
 
   return (
     <div>
       <div className="greeting-row">
         <div>
-          <h1 className="greeting-title">Settings</h1>
+          <h1 className="greeting-title">Restaurant Settings</h1>
           <p className="greeting-sub">
-            Personal profile, organization branding, preferences, and security controls.
+            Profile, dynamic white-label branding, GST/tax configuration, and resilience previews.
           </p>
         </div>
       </div>
@@ -77,7 +101,7 @@ export function SettingsPage({
       <div className="grid-2" style={{ marginBottom: "18px" }}>
         <div className="card">
           <h2 className="card-title" style={{ marginBottom: "14px" }}>
-            Personal Profile
+            Personal Profile &amp; Preferences
           </h2>
           <form onSubmit={handleSaveProfile}>
             <div className="field">
@@ -88,6 +112,14 @@ export function SettingsPage({
               <label>Work Email</label>
               <input value={user.email} disabled />
             </div>
+            <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", fontSize: "13.5px" }}>
+              <span>Dark Mode Appearance</span>
+              <input
+                type="checkbox"
+                checked={darkMode}
+                onChange={(e) => onToggleDarkMode(e.target.checked)}
+              />
+            </label>
             <button type="submit" className="btn-dark-pill">
               Save Profile
             </button>
@@ -96,100 +128,57 @@ export function SettingsPage({
 
         <div className="card">
           <h2 className="card-title" style={{ marginBottom: "14px" }}>
-            Organization &amp; Branding Settings
+            Restaurant Branding &amp; Tax Settings
           </h2>
-          {user.platformRole === "Member" ? (
+          {user.platformRole !== "Owner" ? (
             <p className="card-sub" style={{ margin: 0 }}>
-              Organization and branding settings are restricted to Workspace Owners and Admins.
+              Restaurant branding and tax settings are restricted to Owners.
             </p>
           ) : (
-            <form onSubmit={handleSaveWorkspace}>
-            <div className="grid-2">
-              <div className="field">
-                <label>Workspace Name</label>
-                <input value={wsName} onChange={(e) => setWsName(e.target.value)} />
+            <form onSubmit={handleSaveRestaurant}>
+              <div className="grid-2">
+                <div className="field">
+                  <label>Restaurant Name</label>
+                  <input value={name} onChange={(e) => setName(e.target.value)} />
+                </div>
+                <div className="field">
+                  <label>Accent Color (Hex)</label>
+                  <input value={accentColor} onChange={(e) => setAccentColor(e.target.value)} />
+                </div>
+              </div>
+              <div className="grid-2">
+                <div className="field">
+                  <label>Contact Phone</label>
+                  <input value={phone} onChange={(e) => setPhone(e.target.value)} />
+                </div>
+                <div className="field">
+                  <label>GST / Tax (%)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={30}
+                    value={taxRatePct}
+                    onChange={(e) => setTaxRatePct(Number(e.target.value))}
+                  />
+                </div>
               </div>
               <div className="field">
-                <label>Industry</label>
-                <input value={industry} onChange={(e) => setIndustry(e.target.value)} />
-              </div>
-            </div>
-            <div className="grid-2">
-              <div className="field">
-                <label>Primary Color</label>
-                <input value={primaryColor} onChange={(e) => setPrimaryColor(e.target.value)} />
+                <label>Address</label>
+                <input value={address} onChange={(e) => setAddress(e.target.value)} />
               </div>
               <div className="field">
-                <label>Accent Color</label>
-                <input value={accentColor} onChange={(e) => setAccentColor(e.target.value)} />
+                <label>Logo URL (optional)</label>
+                <input value={logoUrl} onChange={(e) => setLogoUrl(e.target.value)} placeholder="https://..." />
               </div>
-            </div>
-            <button type="submit" className="btn-dark-pill">
-              Save Branding
-            </button>
+              <button type="submit" className="btn-dark-pill">
+                Save Restaurant Settings
+              </button>
             </form>
           )}
         </div>
       </div>
 
-      <div className="grid-2">
-        <div className="card">
-          <h2 className="card-title" style={{ marginBottom: "12px" }}>
-            Account Preferences
-          </h2>
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px", fontSize: "13.5px" }}>
-            <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span>Dark Mode Appearance</span>
-              <input
-                type="checkbox"
-                checked={darkMode}
-                onChange={(e) => onToggleDarkMode(e.target.checked)}
-              />
-            </label>
-            <label style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span>Security &amp; Invitation Email Alerts</span>
-              <input
-                type="checkbox"
-                checked={emailAlerts}
-                onChange={(e) => setEmailAlerts(e.target.checked)}
-              />
-            </label>
-          </div>
-        </div>
-
-        <div className="card">
-          <h2 className="card-title" style={{ marginBottom: "12px" }}>
-            Security Settings
-          </h2>
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px", fontSize: "13.5px" }}>
-            <div>
-              <strong>Email Verification:</strong>{" "}
-              <span className="status-text-active">
-                {user.emailVerified ? "Verified" : "Pending"}
-              </span>
-            </div>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <span>
-                <strong>Two-Factor Authentication:</strong>{" "}
-                {user.twoFactorEnabled ? "Enabled" : "Disabled"}
-              </span>
-              <button
-                type="button"
-                className="btn-light-pill"
-                style={{ padding: "6px 12px", fontSize: "12px" }}
-                onClick={() => {
-                  onUpdateUser({ ...user, twoFactorEnabled: !user.twoFactorEnabled });
-                  onNotify("info", "Security updated", "2FA preference updated.");
-                }}
-              >
-                {user.twoFactorEnabled ? "Disable 2FA" : "Enable 2FA"}
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="card" style={{ marginTop: "18px" }}>
+      <div className="card">
         <h2 className="card-title" style={{ marginBottom: "6px" }}>
           System &amp; Resilience State Previews
         </h2>

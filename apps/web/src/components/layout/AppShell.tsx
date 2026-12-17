@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import type { AppRoute, UserProfile, Workspace } from "../../types";
+import { ROLE_PERMISSION_MATRIX } from "../../services/mockData";
+import type { AppRoute, PermissionKey, RestaurantTenant, UserProfile } from "../../types";
 import {
   BarChartIcon,
   BellIcon,
@@ -13,15 +14,16 @@ import {
   ShieldIcon,
   SunIcon,
   UsersIcon,
+  ZapIcon,
 } from "../Icons";
 
 interface AppShellProps {
   route: AppRoute;
   onNavigate: (route: AppRoute) => void;
   user: UserProfile;
-  workspaces: Workspace[];
-  activeWorkspace: Workspace;
-  onSwitchWorkspace: (workspaceId: string) => void;
+  restaurants: RestaurantTenant[];
+  activeRestaurant: RestaurantTenant;
+  onSwitchRestaurant: (tenantId: string) => void;
   darkMode: boolean;
   onToggleDarkMode: (dark: boolean) => void;
   onLogout: () => void;
@@ -29,13 +31,21 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-const NAV_ITEMS: { id: AppRoute; label: string }[] = [
-  { id: "overview", label: "Overview" },
-  { id: "workspaces", label: "Workspaces" },
-  { id: "projects", label: "Projects" },
-  { id: "team", label: "Team" },
-  { id: "roles", label: "Roles" },
-  { id: "activity", label: "Activity" },
+interface NavItem {
+  id: AppRoute;
+  label: string;
+  requiredPerm?: PermissionKey;
+}
+
+const NAV_ITEMS: NavItem[] = [
+  { id: "overview", label: "Dashboard" },
+  { id: "pos", label: "Quick POS", requiredPerm: "billing:create" },
+  { id: "menu", label: "Menu" },
+  { id: "orders", label: "Orders" },
+  { id: "billing", label: "Billing", requiredPerm: "billing:view" },
+  { id: "reports", label: "Reports", requiredPerm: "reports:view" },
+  { id: "team", label: "Team", requiredPerm: "users:manage" },
+  { id: "activity", label: "Audit", requiredPerm: "reports:view" },
   { id: "settings", label: "Settings" },
 ];
 
@@ -43,9 +53,9 @@ export function AppShell({
   route,
   onNavigate,
   user,
-  workspaces,
-  activeWorkspace,
-  onSwitchWorkspace,
+  restaurants,
+  activeRestaurant,
+  onSwitchRestaurant,
   darkMode,
   onToggleDarkMode,
   onLogout,
@@ -56,6 +66,11 @@ export function AppShell({
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const userPerms = ROLE_PERMISSION_MATRIX[user.platformRole];
+  const visibleNavItems = NAV_ITEMS.filter(
+    (item) => !item.requiredPerm || userPerms.includes(item.requiredPerm)
+  );
+
   const initials = user.displayName
     .split(" ")
     .map((p) => p[0])
@@ -63,9 +78,10 @@ export function AppShell({
     .slice(0, 2)
     .toUpperCase();
 
+  const brandInitial = activeRestaurant.name.slice(0, 1).toUpperCase();
+
   return (
     <div className="app-shell">
-      {/* Top Navigation Header */}
       <header className="topbar">
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
           <button
@@ -76,16 +92,33 @@ export function AppShell({
           >
             ☰
           </button>
-          <div className="brand-pill" onClick={() => onNavigate("overview")} style={{ cursor: "pointer" }}>
-            <div className="brand-icon" style={{ background: activeWorkspace.accentColor }}>
-              T
+          <div
+            className="brand-pill"
+            onClick={() => onNavigate("overview")}
+            style={{ cursor: "pointer" }}
+          >
+            {activeRestaurant.logoUrl ? (
+              <img
+                src={activeRestaurant.logoUrl}
+                alt={`${activeRestaurant.name} logo`}
+                style={{ width: "34px", height: "34px", borderRadius: "50%", objectFit: "cover" }}
+              />
+            ) : (
+              <div className="brand-icon" style={{ background: activeRestaurant.accentColor }}>
+                {brandInitial}
+              </div>
+            )}
+            <div>
+              <div style={{ lineHeight: 1.1 }}>{activeRestaurant.name}</div>
+              <div style={{ fontSize: "10.5px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                {activeRestaurant.subdomain}.tenantos.com
+              </div>
             </div>
-            <span>TenantOS</span>
           </div>
         </div>
 
         <nav className="top-nav-pill" aria-label="Primary Navigation">
-          {NAV_ITEMS.map((item) => (
+          {visibleNavItems.map((item) => (
             <button
               key={item.id}
               type="button"
@@ -100,13 +133,13 @@ export function AppShell({
         <div className="topbar-right">
           <select
             className="tenant-select-pill"
-            value={activeWorkspace.id}
-            onChange={(e) => onSwitchWorkspace(e.target.value)}
-            aria-label="Switch active workspace"
+            value={activeRestaurant.id}
+            onChange={(e) => onSwitchRestaurant(e.target.value)}
+            aria-label="Switch active restaurant"
           >
-            {workspaces.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name}
+            {restaurants.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
               </option>
             ))}
           </select>
@@ -114,7 +147,7 @@ export function AppShell({
           <button
             type="button"
             className="icon-circle-btn"
-            title="Search projects or activity"
+            title="Search Audit Logs"
             onClick={() => onNavigate("activity")}
           >
             <SearchIcon />
@@ -134,12 +167,12 @@ export function AppShell({
             </button>
             {notifOpen ? (
               <div className="dropdown-menu">
-                <div className="dropdown-title">Notifications</div>
+                <div className="dropdown-title">Restaurant Alerts</div>
                 <div className="dropdown-item-text">
-                  Workspace <strong>{activeWorkspace.name}</strong> is active and isolated.
+                  Active tenant: <strong>{activeRestaurant.name}</strong>
                 </div>
                 <div className="dropdown-item-text">
-                  Role: <strong>{user.platformRole}</strong>
+                  Signed in as: <strong>{user.platformRole}</strong>
                 </div>
               </div>
             ) : null}
@@ -148,7 +181,7 @@ export function AppShell({
           <button
             type="button"
             className="icon-circle-btn"
-            title="Onboarding & Setup"
+            title="Restaurant Onboarding"
             onClick={() => onNavigate("onboarding")}
           >
             <InfoIcon />
@@ -167,14 +200,24 @@ export function AppShell({
               <div className="profile-avatar">{initials}</div>
               <div className="profile-meta" style={{ textAlign: "left" }}>
                 <span className="profile-name">{user.displayName}</span>
-                <span className="profile-email">{user.email}</span>
+                <span className="profile-email">
+                  {user.platformRole} {isDemoMode ? "· Demo" : ""}
+                </span>
               </div>
             </button>
             {profileOpen ? (
               <div className="dropdown-menu">
-                <div className="dropdown-title">
-                  {user.platformRole} {isDemoMode ? "· Mock Mode" : ""}
-                </div>
+                <div className="dropdown-title">{user.email}</div>
+                <button
+                  type="button"
+                  className="dropdown-action"
+                  onClick={() => {
+                    onNavigate("roles");
+                    setProfileOpen(false);
+                  }}
+                >
+                  RBAC Role Switcher ({user.platformRole})
+                </button>
                 <button
                   type="button"
                   className="dropdown-action"
@@ -183,7 +226,7 @@ export function AppShell({
                     setProfileOpen(false);
                   }}
                 >
-                  Profile &amp; Settings
+                  Restaurant Settings
                 </button>
                 <button
                   type="button"
@@ -193,7 +236,7 @@ export function AppShell({
                     setProfileOpen(false);
                   }}
                 >
-                  Create / Join Organization
+                  Create / Join Restaurant
                 </button>
                 <button
                   type="button"
@@ -214,7 +257,7 @@ export function AppShell({
       {mobileMenuOpen ? (
         <div className="mobile-drawer card" style={{ marginBottom: "16px" }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-            {NAV_ITEMS.map((item) => (
+            {visibleNavItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
@@ -257,23 +300,31 @@ export function AppShell({
               type="button"
               className={`rail-btn ${route === "overview" ? "active" : ""}`}
               onClick={() => onNavigate("overview")}
-              title="Dashboard Overview"
+              title="Dashboard"
             >
               <GridIcon />
             </button>
             <button
               type="button"
-              className={`rail-btn ${route === "activity" ? "active" : ""}`}
-              onClick={() => onNavigate("activity")}
-              title="Activity & Audit Logs"
+              className={`rail-btn ${route === "pos" ? "active" : ""}`}
+              onClick={() => onNavigate("pos")}
+              title="Quick Billing POS"
+            >
+              <ZapIcon />
+            </button>
+            <button
+              type="button"
+              className={`rail-btn ${route === "orders" ? "active" : ""}`}
+              onClick={() => onNavigate("orders")}
+              title="Orders"
             >
               <CalendarIcon />
             </button>
             <button
               type="button"
-              className={`rail-btn ${route === "workspaces" ? "active" : ""}`}
-              onClick={() => onNavigate("workspaces")}
-              title="Workspaces"
+              className={`rail-btn ${route === "menu" ? "active" : ""}`}
+              onClick={() => onNavigate("menu")}
+              title="Menu Management"
             >
               <BuildingIcon />
             </button>
@@ -281,7 +332,7 @@ export function AppShell({
               type="button"
               className={`rail-btn ${route === "roles" ? "active" : ""}`}
               onClick={() => onNavigate("roles")}
-              title="Roles & Permissions"
+              title="Roles & RBAC"
             >
               <ShieldIcon />
             </button>
@@ -289,15 +340,15 @@ export function AppShell({
               type="button"
               className={`rail-btn ${route === "team" ? "active" : ""}`}
               onClick={() => onNavigate("team")}
-              title="Team Management"
+              title="Team"
             >
               <UsersIcon />
             </button>
             <button
               type="button"
-              className={`rail-btn ${route === "projects" ? "active" : ""}`}
-              onClick={() => onNavigate("projects")}
-              title="Projects"
+              className={`rail-btn ${route === "reports" ? "active" : ""}`}
+              onClick={() => onNavigate("reports")}
+              title="Reports"
             >
               <BarChartIcon />
             </button>

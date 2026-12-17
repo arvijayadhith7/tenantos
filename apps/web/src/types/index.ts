@@ -1,7 +1,10 @@
 export type AppRoute =
   | "overview"
-  | "workspaces"
-  | "projects"
+  | "pos"
+  | "menu"
+  | "orders"
+  | "billing"
+  | "reports"
   | "team"
   | "roles"
   | "activity"
@@ -15,11 +18,23 @@ export type AuthScreen =
   | "reset-password"
   | "verify-email";
 
-export type RoleName = "Owner" | "Admin" | "Member";
+export type RoleName = "Owner" | "Manager" | "Waiter";
 
-export type ProjectStatus = "Active" | "In Progress" | "Completed" | "Archived";
+export type PermissionKey =
+  | "menu:create"
+  | "menu:edit"
+  | "menu:delete"
+  | "billing:create"
+  | "billing:edit"
+  | "billing:view"
+  | "users:manage"
+  | "reports:view";
 
-export type WorkspacePlan = "Starter" | "Growth" | "Enterprise";
+export type VegType = "Veg" | "Non-Veg";
+
+export type OrderStatus = "New" | "Preparing" | "Ready" | "Completed" | "Cancelled";
+
+export type PaymentMethod = "Cash" | "UPI" | "Card";
 
 export interface UserProfile {
   id: string;
@@ -30,47 +45,99 @@ export interface UserProfile {
   twoFactorEnabled: boolean;
 }
 
-export interface Workspace {
+export interface RestaurantTenant {
   id: string;
   name: string;
-  slug: string;
-  plan: WorkspacePlan;
+  subdomain: string;
+  plan: "Starter" | "Growth" | "Enterprise";
   status: "Active" | "Inactive";
-  memberCount: number;
-  projectCount: number;
-  storageUsedGb: number;
-  storageLimitGb: number;
+  address: string;
+  phone: string;
+  email: string;
+  logoUrl?: string;
   primaryColor: string;
   accentColor: string;
-  industry: string;
+  taxRatePct: number;
+  currencySymbol: string;
+  memberCount: number;
 }
 
-export interface ProjectItem {
+export interface MenuCategory {
   id: string;
-  workspaceId: string;
-  key: string;
+  tenantId: string;
+  name: string;
+}
+
+export interface MenuItem {
+  id: string;
+  tenantId: string;
+  categoryId: string;
   name: string;
   description: string;
-  status: ProjectStatus;
-  ownerName: string;
-  updatedAt: string;
-  progressPct: number;
+  price: number;
+  vegType: VegType;
+  available: boolean;
+  imageUrl?: string;
+  soldCount: number;
+}
+
+export interface CartItem {
+  menuItem: MenuItem;
+  quantity: number;
+}
+
+export interface OrderLineItem {
+  menuItemId: string;
+  name: string;
+  price: number;
+  quantity: number;
+  vegType: VegType;
+}
+
+export interface RestaurantOrder {
+  id: string;
+  orderNumber: string;
+  tenantId: string;
+  tableNumber: string;
+  orderType: "Dine-In" | "Takeaway";
+  items: OrderLineItem[];
+  subtotal: number;
+  discountPct: number;
+  discountAmount: number;
+  taxAmount: number;
+  total: number;
+  paymentMethod: PaymentMethod;
+  status: OrderStatus;
+  createdBy: string;
+  createdAt: string;
+}
+
+export interface BillingTransaction {
+  id: string;
+  tenantId: string;
+  orderId: string;
+  orderNumber: string;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  status: "Paid" | "Refunded";
+  cashierName: string;
+  createdAt: string;
 }
 
 export interface TeamMember {
   id: string;
-  workspaceId: string;
+  tenantId: string;
   name: string;
   email: string;
   role: RoleName;
-  status: "Active" | "Suspended";
-  permissions: string[];
+  status: "Active" | "Inactive";
+  permissions: PermissionKey[];
   joinedAt: string;
 }
 
 export interface PendingInvitation {
   id: string;
-  workspaceId: string;
+  tenantId: string;
   email: string;
   role: RoleName;
   invitedBy: string;
@@ -80,10 +147,10 @@ export interface PendingInvitation {
 
 export interface ActivityLog {
   id: string;
-  workspaceId: string;
+  tenantId: string;
   actorName: string;
   actorEmail: string;
-  category: "Workspace" | "User" | "Project" | "Security";
+  category: "Menu" | "Billing" | "Order" | "Permission" | "Auth" | "Settings";
   action: string;
   description: string;
   status: "Completed" | "Pending" | "In Progress";

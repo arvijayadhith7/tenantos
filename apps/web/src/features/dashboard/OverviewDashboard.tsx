@@ -6,66 +6,96 @@ import {
   SwitchIcon,
   ZapIcon,
 } from "../../components/Icons";
-import type { ActivityLog, AppRoute, ProjectItem, UserProfile, Workspace } from "../../types";
+import type {
+  AppRoute,
+  BillingTransaction,
+  MenuItem,
+  RestaurantOrder,
+  RestaurantTenant,
+  UserProfile,
+} from "../../types";
 
 interface OverviewDashboardProps {
   user: UserProfile;
-  workspaces: Workspace[];
-  activeWorkspace: Workspace;
-  projects: ProjectItem[];
-  activities: ActivityLog[];
-  onSwitchWorkspace: (workspaceId: string) => void;
+  restaurants: RestaurantTenant[];
+  activeRestaurant: RestaurantTenant;
+  orders: RestaurantOrder[];
+  transactions: BillingTransaction[];
+  menuItems: MenuItem[];
+  onSwitchRestaurant: (tenantId: string) => void;
   onNavigate: (route: AppRoute) => void;
 }
 
-const MONTHLY_TRAFFIC = [
-  { month: "Jan", authPct: 48, apiPct: 30 },
-  { month: "Feb", authPct: 35, apiPct: 52 },
-  { month: "Mar", authPct: 28, apiPct: 44 },
-  { month: "Apr", authPct: 40, apiPct: 40 },
-  { month: "May", authPct: 34, apiPct: 54 },
-  { month: "Jun", authPct: 55, apiPct: 40 },
-  { month: "Jul", authPct: 42, apiPct: 36 },
-  { month: "Aug", authPct: 30, apiPct: 34 },
+const DAILY_REVENUE = [
+  { day: "Mon", dineInPct: 45, takeawayPct: 28 },
+  { day: "Tue", dineInPct: 38, takeawayPct: 42 },
+  { day: "Wed", dineInPct: 32, takeawayPct: 36 },
+  { day: "Thu", dineInPct: 48, takeawayPct: 38 },
+  { day: "Fri", dineInPct: 52, takeawayPct: 44 },
+  { day: "Sat", dineInPct: 60, takeawayPct: 38 },
+  { day: "Sun", dineInPct: 56, takeawayPct: 40 },
+  { day: "Today", dineInPct: 46, takeawayPct: 34 },
 ];
 
 export function OverviewDashboard({
   user,
-  workspaces,
-  activeWorkspace,
-  projects,
-  activities,
-  onSwitchWorkspace,
+  restaurants,
+  activeRestaurant,
+  orders,
+  transactions,
+  menuItems,
+  onSwitchRestaurant,
   onNavigate,
 }: OverviewDashboardProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [selectedRows, setSelectedRows] = useState<Record<string, boolean>>({});
+  const [methodFilter, setMethodFilter] = useState("All");
 
-  const workspaceProjects = useMemo(
-    () => projects.filter((p) => p.workspaceId === activeWorkspace.id),
-    [projects, activeWorkspace.id]
+  const cur = activeRestaurant.currencySymbol;
+
+  const scopedOrders = useMemo(
+    () => orders.filter((o) => o.tenantId === activeRestaurant.id),
+    [orders, activeRestaurant.id]
   );
 
-  const filteredActivities = useMemo(() => {
-    return activities
-      .filter((a) => a.workspaceId === activeWorkspace.id)
-      .filter((item) => {
-        const matchesStatus = statusFilter === "All" || item.status === statusFilter;
-        const q = searchQuery.trim().toLowerCase();
-        const matchesSearch =
-          !q ||
-          item.id.toLowerCase().includes(q) ||
-          item.action.toLowerCase().includes(q) ||
-          item.actorName.toLowerCase().includes(q);
-        return matchesStatus && matchesSearch;
-      });
-  }, [activities, activeWorkspace.id, searchQuery, statusFilter]);
+  const activeOrdersCount = scopedOrders.filter(
+    (o) => o.status === "New" || o.status === "Preparing" || o.status === "Ready"
+  ).length;
 
-  const storagePct = Math.min(
-    100,
-    Math.round((activeWorkspace.storageUsedGb / activeWorkspace.storageLimitGb) * 100)
+  const scopedTxns = useMemo(
+    () => transactions.filter((t) => t.tenantId === activeRestaurant.id),
+    [transactions, activeRestaurant.id]
   );
+
+  const todayRevenue = scopedTxns
+    .filter((t) => t.status === "Paid")
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const avgOrderValue =
+    scopedOrders.length > 0
+      ? scopedOrders.reduce((s, o) => s + o.total, 0) / scopedOrders.length
+      : 0;
+
+  const popularDishes = useMemo(
+    () =>
+      menuItems
+        .filter((m) => m.tenantId === activeRestaurant.id)
+        .sort((a, b) => b.soldCount - a.soldCount)
+        .slice(0, 2),
+    [menuItems, activeRestaurant.id]
+  );
+
+  const filteredTxns = useMemo(() => {
+    return scopedTxns.filter((t) => {
+      const matchMethod = methodFilter === "All" || t.paymentMethod === methodFilter;
+      const q = searchQuery.trim().toLowerCase();
+      const matchSearch =
+        !q ||
+        t.id.toLowerCase().includes(q) ||
+        t.orderNumber.toLowerCase().includes(q) ||
+        t.cashierName.toLowerCase().includes(q);
+      return matchMethod && matchSearch;
+    });
+  }, [scopedTxns, methodFilter, searchQuery]);
 
   return (
     <>
@@ -73,38 +103,43 @@ export function OverviewDashboard({
         <div>
           <h1 className="greeting-title">Good morning, {user.displayName.split(" ")[0]}</h1>
           <p className="greeting-sub">
-            Stay on top of your tasks, monitor workspace progress, and track tenant status.
+            {activeRestaurant.name} ({activeRestaurant.subdomain}.tenantos.com) · Monitor POS
+            sales, active orders, and kitchen status.
           </p>
         </div>
         <span className="trend-pill-up">
-          ● {activeWorkspace.slug}.tenantos.com · {activeWorkspace.plan}
+          ● {user.platformRole} · {activeRestaurant.plan}
         </span>
       </div>
 
-      {/* Row 1: 3-Column Finexy Bento */}
+      {/* Row 1: 3-Column Bento */}
       <section className="bento-top">
         <div className="card">
           <div className="card-header">
-            <h2 className="card-title">Active Workspace</h2>
+            <h2 className="card-title">Today&apos;s Revenue</h2>
             <select
               className="tenant-select-pill"
-              value={activeWorkspace.id}
-              onChange={(e) => onSwitchWorkspace(e.target.value)}
-              aria-label="Select Workspace"
+              value={activeRestaurant.id}
+              onChange={(e) => onSwitchRestaurant(e.target.value)}
+              aria-label="Select Restaurant"
             >
-              {workspaces.map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.name}
+              {restaurants.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="big-metric">{workspaceProjects.length} Projects</div>
+          <div className="big-metric">
+            {cur}
+            {todayRevenue.toFixed(2)}
+          </div>
           <div className="trend-line">
-            <span className="trend-pill-up">↑ 12%</span>
+            <span className="trend-pill-up">↑ 14%</span>
             <span>
-              {activeWorkspace.memberCount} members · {activeWorkspace.industry}
+              {scopedOrders.length} orders · Avg {cur}
+              {avgOrderValue.toFixed(0)}
             </span>
           </div>
 
@@ -112,44 +147,56 @@ export function OverviewDashboard({
             <button
               type="button"
               className="btn-dark-pill"
-              style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px" }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "6px",
+              }}
+              onClick={() => onNavigate("pos")}
+            >
+              <ZapIcon size={14} />
+              <span>Open Quick POS</span>
+            </button>
+            <button
+              type="button"
+              className="btn-light-pill"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "6px",
+              }}
               onClick={() => {
-                const idx = workspaces.findIndex((w) => w.id === activeWorkspace.id);
-                const next = workspaces[(idx + 1) % workspaces.length];
-                if (next) onSwitchWorkspace(next.id);
+                const idx = restaurants.findIndex((r) => r.id === activeRestaurant.id);
+                const next = restaurants[(idx + 1) % restaurants.length];
+                if (next) onSwitchRestaurant(next.id);
               }}
             >
               <SwitchIcon />
               <span>Switch Tenant</span>
             </button>
-            <button
-              type="button"
-              className="btn-light-pill"
-              onClick={() => onNavigate("team")}
-            >
-              + Invite Member
-            </button>
           </div>
 
           <div className="mini-section-label">
-            Workspaces <span>| Total {workspaces.length} organizations</span>
+            Restaurants <span>| {restaurants.length} tenants</span>
           </div>
 
           <div className="mini-wallets-grid">
-            {workspaces.slice(0, 3).map((w) => (
+            {restaurants.slice(0, 3).map((r) => (
               <div
-                key={w.id}
-                className={`mini-wallet-card ${w.id === activeWorkspace.id ? "selected" : ""}`}
-                onClick={() => onSwitchWorkspace(w.id)}
+                key={r.id}
+                className={`mini-wallet-card ${r.id === activeRestaurant.id ? "selected" : ""}`}
+                onClick={() => onSwitchRestaurant(r.id)}
               >
                 <div className="mini-wallet-top">
-                  <span>{w.name.split(" ")[0]}</span>
+                  <span>{r.name.split(" ")[0]}</span>
                   <span>⋮</span>
                 </div>
-                <div className="mini-wallet-val">{w.memberCount} users</div>
-                <div className="mini-wallet-sub">{w.plan}</div>
-                <div className={w.status === "Active" ? "status-text-active" : "status-text-inactive"}>
-                  {w.status}
+                <div className="mini-wallet-val">{r.memberCount} staff</div>
+                <div className="mini-wallet-sub">{r.subdomain}</div>
+                <div className={r.status === "Active" ? "status-text-active" : "status-text-inactive"}>
+                  {r.status}
                 </div>
               </div>
             ))}
@@ -159,45 +206,51 @@ export function OverviewDashboard({
         {/* Center 2x2 KPI Grid */}
         <div className="card">
           <div className="kpi-grid-2x2">
-            <div className="kpi-card hero-coral">
+            <div
+              className="kpi-card hero-coral"
+              style={{ background: activeRestaurant.accentColor }}
+            >
               <div className="kpi-top">
-                <span>Total Projects</span>
-                <span className="kpi-icon-badge">
-                  <LockIcon />
-                </span>
-              </div>
-              <div className="kpi-value">{workspaceProjects.length}</div>
-              <div className="kpi-footer">
-                <span className="kpi-pill">Active</span>
-                <span>In {activeWorkspace.name}</span>
-              </div>
-            </div>
-
-            <div className="kpi-card">
-              <div className="kpi-top">
-                <span>Team Members</span>
-                <span className="kpi-icon-badge">
-                  <ShieldIcon size={15} />
-                </span>
-              </div>
-              <div className="kpi-value">{activeWorkspace.memberCount}</div>
-              <div className="kpi-footer">
-                <span className="trend-pill-up">↑ 5%</span>
-                <span>This month</span>
-              </div>
-            </div>
-
-            <div className="kpi-card">
-              <div className="kpi-top">
-                <span>API Requests</span>
+                <span>Active Orders</span>
                 <span className="kpi-icon-badge">
                   <ZapIcon />
                 </span>
               </div>
-              <div className="kpi-value">18.4k</div>
+              <div className="kpi-value">{activeOrdersCount}</div>
               <div className="kpi-footer">
-                <span className="trend-pill-up">↑ 8%</span>
-                <span>This month</span>
+                <span className="kpi-pill">Kitchen Live</span>
+                <span>In {activeRestaurant.name}</span>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <div className="kpi-top">
+                <span>Total Orders</span>
+                <span className="kpi-icon-badge">
+                  <CheckCircleIcon />
+                </span>
+              </div>
+              <div className="kpi-value">{scopedOrders.length}</div>
+              <div className="kpi-footer">
+                <span className="trend-pill-up">↑ 9%</span>
+                <span>Today</span>
+              </div>
+            </div>
+
+            <div className="kpi-card">
+              <div className="kpi-top">
+                <span>Avg Order Value</span>
+                <span className="kpi-icon-badge">
+                  <LockIcon />
+                </span>
+              </div>
+              <div className="kpi-value">
+                {cur}
+                {avgOrderValue.toFixed(0)}
+              </div>
+              <div className="kpi-footer">
+                <span className="trend-pill-up">↑ 4%</span>
+                <span>Per bill</span>
               </div>
             </div>
 
@@ -205,7 +258,7 @@ export function OverviewDashboard({
               <div className="kpi-top">
                 <span>Tenant Isolation</span>
                 <span className="kpi-icon-badge">
-                  <CheckCircleIcon />
+                  <ShieldIcon size={15} />
                 </span>
               </div>
               <div className="kpi-value">100%</div>
@@ -221,34 +274,37 @@ export function OverviewDashboard({
         <div className="card">
           <div className="card-header">
             <div>
-              <h2 className="card-title">Workspace Activity</h2>
-              <div className="card-sub">View project &amp; auth volume across months</div>
+              <h2 className="card-title">Sales Analytics</h2>
+              <div className="card-sub">Dine-In vs Takeaway order volume</div>
             </div>
           </div>
 
           <div className="chart-inner">
             <div className="chart-header">
-              <span>Auth &amp; Project Events</span>
+              <span>Weekly Order Mix</span>
               <div className="chart-legend">
                 <span>
-                  <i className="legend-dot" style={{ background: "#f15a29" }} />
-                  Projects
+                  <i className="legend-dot" style={{ background: activeRestaurant.accentColor }} />
+                  Takeaway
                 </span>
                 <span>
                   <i className="legend-dot" style={{ background: "#18181b" }} />
-                  Auth
+                  Dine-In
                 </span>
               </div>
             </div>
 
             <div className="bars-row">
-              {MONTHLY_TRAFFIC.map((m) => (
-                <div key={m.month} className="bar-col">
+              {DAILY_REVENUE.map((d) => (
+                <div key={d.day} className="bar-col">
                   <div className="bar-stack" style={{ height: "130px" }}>
-                    <div className="bar-top-coral" style={{ height: `${m.apiPct}%` }} />
-                    <div className="bar-bottom-dark" style={{ height: `${m.authPct}%` }} />
+                    <div
+                      className="bar-top-coral"
+                      style={{ height: `${d.takeawayPct}%` }}
+                    />
+                    <div className="bar-bottom-dark" style={{ height: `${d.dineInPct}%` }} />
                   </div>
-                  <span className="bar-label">{m.month}</span>
+                  <span className="bar-label">{d.day}</span>
                 </div>
               ))}
             </div>
@@ -256,52 +312,72 @@ export function OverviewDashboard({
         </div>
       </section>
 
-      {/* Row 2: 2-Column Asymmetric Bento */}
+      {/* Row 2: Popular Dishes + Recent Transactions */}
       <section className="bento-bottom">
         <div className="left-stack">
           <div className="card">
             <div className="card-header">
-              <h2 className="card-title">Monthly Storage Limit</h2>
+              <h2 className="card-title">Order Status Overview</h2>
+              <button
+                type="button"
+                className="btn-light-pill"
+                style={{ padding: "5px 12px", fontSize: "12px" }}
+                onClick={() => onNavigate("orders")}
+              >
+                View Orders
+              </button>
             </div>
             <div className="progress-track">
-              <div className="progress-fill" style={{ width: `${storagePct}%` }} />
+              <div
+                className="progress-fill"
+                style={{
+                  width: `${scopedOrders.length ? Math.round(((scopedOrders.length - activeOrdersCount) / scopedOrders.length) * 100) : 0}%`,
+                  background: activeRestaurant.accentColor,
+                }}
+              />
             </div>
             <div className="progress-meta">
               <span>
-                <strong>{activeWorkspace.storageUsedGb} GB</strong> used out of
+                <strong>{scopedOrders.length - activeOrdersCount}</strong> completed
               </span>
-              <strong>{activeWorkspace.storageLimitGb} GB</strong>
+              <strong>{activeOrdersCount} active</strong>
             </div>
           </div>
 
           <div className="card">
             <div className="card-header">
-              <h2 className="card-title">Recent Projects</h2>
+              <h2 className="card-title">Popular Menu Items</h2>
               <button
                 type="button"
                 className="btn-light-pill"
                 style={{ padding: "6px 12px", fontSize: "12px" }}
-                onClick={() => onNavigate("projects")}
+                onClick={() => onNavigate("menu")}
               >
-                + Manage
+                + Menu
               </button>
             </div>
 
             <div className="db-cards-row">
-              {workspaceProjects.slice(0, 2).map((prj, idx) => (
+              {popularDishes.map((dish, idx) => (
                 <div
-                  key={prj.id}
+                  key={dish.id}
                   className={`db-card ${idx === 0 ? "dark" : "coral"}`}
-                  style={{ cursor: "pointer" }}
-                  onClick={() => onNavigate("projects")}
+                  style={{
+                    cursor: "pointer",
+                    background: idx === 1 ? activeRestaurant.accentColor : undefined,
+                  }}
+                  onClick={() => onNavigate("pos")}
                 >
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span className="db-chip">{prj.status}</span>
-                    <span style={{ fontSize: "11.5px", opacity: 0.85 }}>{prj.key}</span>
+                    <span className="db-chip">{dish.vegType}</span>
+                    <span style={{ fontSize: "12px", opacity: 0.9 }}>
+                      {cur}
+                      {dish.price}
+                    </span>
                   </div>
                   <div>
-                    <div className="db-name">{prj.name}</div>
-                    <div className="db-sub">{prj.progressPct}% complete</div>
+                    <div className="db-name">{dish.name}</div>
+                    <div className="db-sub">{dish.soldCount} orders served</div>
                   </div>
                 </div>
               ))}
@@ -311,75 +387,62 @@ export function OverviewDashboard({
 
         <div className="card">
           <div className="card-header">
-            <h2 className="card-title">Recent Activities</h2>
+            <h2 className="card-title">Recent Transactions</h2>
             <div className="table-controls">
               <input
                 className="search-input"
-                placeholder="Search activities..."
+                placeholder="Search bill # or cashier..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
               <select
                 className="filter-select"
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                aria-label="Filter status"
+                value={methodFilter}
+                onChange={(e) => setMethodFilter(e.target.value)}
+                aria-label="Filter payment method"
               >
-                <option value="All">Filter: All</option>
-                <option value="Completed">Completed</option>
-                <option value="Pending">Pending</option>
-                <option value="In Progress">In Progress</option>
+                <option value="All">Method: All</option>
+                <option value="UPI">UPI</option>
+                <option value="Card">Card</option>
+                <option value="Cash">Cash</option>
               </select>
             </div>
           </div>
 
           <div className="table-scroll">
             <table className="activity-table">
-            <thead>
-              <tr>
-                <th style={{ width: "32px" }} />
-                <th>Event ID</th>
-                <th>Activity</th>
-                <th>Actor</th>
-                <th>Status</th>
-                <th>Date</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredActivities.map((item) => {
-                const dotClass =
-                  item.status === "Completed"
-                    ? "completed"
-                    : item.status === "Pending"
-                      ? "pending"
-                      : "progress";
-                return (
-                  <tr key={item.id}>
+              <thead>
+                <tr>
+                  <th>Transaction ID</th>
+                  <th>Order #</th>
+                  <th>Cashier</th>
+                  <th>Method</th>
+                  <th>Amount</th>
+                  <th>Status</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filteredTxns.map((txn) => (
+                  <tr key={txn.id}>
+                    <td style={{ fontWeight: 600 }}>{txn.id}</td>
+                    <td>{txn.orderNumber}</td>
+                    <td style={{ color: "var(--text-secondary)" }}>{txn.cashierName}</td>
+                    <td>{txn.paymentMethod}</td>
+                    <td style={{ fontWeight: 600 }}>
+                      {cur}
+                      {txn.amount.toFixed(2)}
+                    </td>
                     <td>
-                      <input
-                        type="checkbox"
-                        aria-label={`Select event ${item.id}`}
-                        checked={Boolean(selectedRows[item.id])}
-                        onChange={(e) =>
-                          setSelectedRows((prev) => ({
-                            ...prev,
-                            [item.id]: e.target.checked,
-                          }))
-                        }
+                      <span
+                        className={`status-dot ${txn.status === "Paid" ? "completed" : "pending"}`}
                       />
+                      {txn.status}
                     </td>
-                    <td style={{ fontWeight: 500 }}>{item.id}</td>
-                    <td style={{ fontWeight: 600 }}>{item.action}</td>
-                    <td style={{ color: "var(--text-secondary)" }}>{item.actorName}</td>
-                    <td>
-                      <span className={`status-dot ${dotClass}`} />
-                      {item.status}
-                    </td>
-                    <td style={{ color: "var(--text-secondary)" }}>{item.date}</td>
+                    <td style={{ color: "var(--text-secondary)" }}>{txn.createdAt}</td>
                   </tr>
-                );
-              })}
-            </tbody>
+                ))}
+              </tbody>
             </table>
           </div>
         </div>

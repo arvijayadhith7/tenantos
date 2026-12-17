@@ -1,40 +1,94 @@
 import { apiRequest } from "../api/client";
-import type { UserProfile } from "../types";
+import type { RoleName, UserProfile } from "../types";
 
-export interface AuthResponse {
+export interface LoginResult {
   accessToken: string;
   refreshToken: string;
-  user?: UserProfile;
+  user?: {
+    id: string;
+    email: string;
+    displayName: string;
+    platformRole?: string;
+    emailVerified?: boolean;
+  };
+}
+
+export interface BackendMembership {
+  _id?: string;
+  id?: string;
+  tenantId: string;
+  userId: string;
+  membershipType: RoleName | string;
+  status: "active" | "invited" | "suspended";
+}
+
+export interface MembershipVerifyResult {
+  active: boolean;
+  membershipType: RoleName | string;
 }
 
 /**
- * Separated API & Demo/Mock Service Layer.
- * Calls Member 1-3 backend endpoints when available; clearly indicates mock mode when offline.
+ * Centralized API Service Layer aligned with apps/api/src/modules/{auth,users,memberships}.
+ * Auth tokens do NOT assume tenantId; tenant membership is verified separately.
  */
 export const tenantosService = {
-  async login(email: string, password: string): Promise<AuthResponse> {
-    return apiRequest("/auth/login", {
+  async login(email: string, password: string): Promise<LoginResult> {
+    return apiRequest<LoginResult>("/auth/login", {
       method: "POST",
       body: JSON.stringify({ email, password }),
     });
   },
 
-  async register(displayName: string, email: string, password: string): Promise<void> {
-    await apiRequest("/auth/register", {
+  async register(displayName: string, email: string, password: string): Promise<UserProfile> {
+    return apiRequest<UserProfile>("/auth/register", {
       method: "POST",
       body: JSON.stringify({ displayName, email, password }),
     });
   },
 
   async getCurrentUser(): Promise<UserProfile> {
-    return apiRequest("/auth/me");
+    const raw = await apiRequest<{
+      id: string;
+      email: string;
+      displayName: string;
+      platformRole?: string;
+      emailVerified?: boolean;
+    }>("/auth/me");
+
+    const role: RoleName =
+      raw.platformRole === "Manager" || raw.platformRole === "Waiter"
+        ? raw.platformRole
+        : "Owner";
+
+    return {
+      id: raw.id,
+      email: raw.email,
+      displayName: raw.displayName,
+      platformRole: role,
+      emailVerified: raw.emailVerified ?? true,
+      twoFactorEnabled: false,
+    };
+  },
+
+  async updateProfile(body: { displayName?: string }): Promise<UserProfile> {
+    return apiRequest<UserProfile>("/users/me", {
+      method: "PATCH",
+      body: JSON.stringify(body),
+    });
+  },
+
+  async getMyMemberships(): Promise<BackendMembership[]> {
+    return apiRequest<BackendMembership[]>("/memberships/my");
+  },
+
+  async verifyTenantMembership(tenantId: string): Promise<MembershipVerifyResult> {
+    return apiRequest<MembershipVerifyResult>(`/memberships/verify/${encodeURIComponent(tenantId)}`);
   },
 
   async logout(refreshToken: string | null): Promise<void> {
-    if (!refreshToken) return;
     await apiRequest("/auth/logout", {
       method: "POST",
-      body: JSON.stringify({ refreshToken }),
+      body: JSON.stringify({ refreshToken: refreshToken ?? "" }),
     });
   },
 };

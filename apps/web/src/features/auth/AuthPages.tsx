@@ -35,6 +35,13 @@ export function AuthPages({ onAuthenticated, onNotify }: AuthPagesProps) {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
 
+  const detectedSubdomain =
+    typeof window !== "undefined" &&
+    window.location.hostname !== "localhost" &&
+    window.location.hostname !== "127.0.0.1"
+      ? window.location.hostname.split(".")[0]
+      : "hotelsai";
+
   function switchScreen(next: AuthScreen) {
     setError("");
     setInfo("");
@@ -54,13 +61,17 @@ export function AuthPages({ onAuthenticated, onNotify }: AuthPagesProps) {
       const data = await tenantosService.login(parsed.data.email, parsed.data.password);
       localStorage.setItem("accessToken", data.accessToken);
       localStorage.setItem("refreshToken", data.refreshToken);
+      const role =
+        data.user?.platformRole === "Manager" || data.user?.platformRole === "Waiter"
+          ? data.user.platformRole
+          : "Owner";
       onAuthenticated(
-        data.user ?? {
-          id: "usr_live",
-          displayName: parsed.data.email.split("@")[0] ?? "User",
-          email: parsed.data.email,
-          platformRole: "Owner",
-          emailVerified: true,
+        {
+          id: data.user?.id ?? "usr_live",
+          displayName: data.user?.displayName ?? parsed.data.email.split("@")[0] ?? "User",
+          email: data.user?.email ?? parsed.data.email,
+          platformRole: role,
+          emailVerified: data.user?.emailVerified ?? true,
           twoFactorEnabled: false,
         },
         false
@@ -238,7 +249,7 @@ export function AuthPages({ onAuthenticated, onNotify }: AuthPagesProps) {
           </h1>
           <p className="auth-card-sub">
             {screen === "login" || screen === "signup"
-              ? "Please login or sign up to continue"
+              ? `Workspace detected: ${detectedSubdomain}.tenantos.com`
               : "Follow the steps below to secure your account"}
           </p>
 

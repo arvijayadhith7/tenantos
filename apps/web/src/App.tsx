@@ -3,17 +3,58 @@ import { AppShell } from "./components/layout/AppShell";
 import { DashboardSkeleton } from "./components/ui/Skeleton";
 import { ToastContainer } from "./components/ui/ToastContainer";
 import { AuthPages } from "./features/auth/AuthPages";
+import { WorkspaceGatePage } from "./features/auth/WorkspaceGatePage";
 import { OverviewDashboard } from "./features/dashboard/OverviewDashboard";
 import { SystemStateScreen, type SystemStateKind } from "./features/system/SystemStateScreen";
+import { useToast } from "./hooks/useToast";
+import {
+  INITIAL_ACTIVITIES,
+  INITIAL_CATEGORIES,
+  INITIAL_INVITATIONS,
+  INITIAL_MEMBERS,
+  INITIAL_MENU_ITEMS,
+  INITIAL_ORDERS,
+  INITIAL_RESTAURANTS,
+  INITIAL_TRANSACTIONS,
+  ROLE_PERMISSION_MATRIX,
+} from "./services/mockData";
+import { tenantosService } from "./services/tenantosService";
+import type {
+  ActivityLog,
+  AppRoute,
+  BillingTransaction,
+  MenuCategory,
+  MenuItem,
+  OrderStatus,
+  PendingInvitation,
+  PermissionKey,
+  RestaurantOrder,
+  RestaurantTenant,
+  RoleName,
+  TeamMember,
+  UserProfile,
+} from "./types";
 
 const ActivityPage = lazy(() =>
   import("./features/activity/ActivityPage").then((m) => ({ default: m.ActivityPage }))
 );
+const BillingPage = lazy(() =>
+  import("./features/billing/BillingPage").then((m) => ({ default: m.BillingPage }))
+);
+const MenuPage = lazy(() =>
+  import("./features/menu/MenuPage").then((m) => ({ default: m.MenuPage }))
+);
 const OnboardingPage = lazy(() =>
   import("./features/onboarding/OnboardingPage").then((m) => ({ default: m.OnboardingPage }))
 );
-const ProjectsPage = lazy(() =>
-  import("./features/projects/ProjectsPage").then((m) => ({ default: m.ProjectsPage }))
+const OrdersPage = lazy(() =>
+  import("./features/orders/OrdersPage").then((m) => ({ default: m.OrdersPage }))
+);
+const PosPage = lazy(() =>
+  import("./features/pos/PosPage").then((m) => ({ default: m.PosPage }))
+);
+const ReportsPage = lazy(() =>
+  import("./features/reports/ReportsPage").then((m) => ({ default: m.ReportsPage }))
 );
 const RolesPage = lazy(() =>
   import("./features/roles/RolesPage").then((m) => ({ default: m.RolesPage }))
@@ -24,32 +65,19 @@ const SettingsPage = lazy(() =>
 const TeamPage = lazy(() =>
   import("./features/team/TeamPage").then((m) => ({ default: m.TeamPage }))
 );
-const WorkspacesPage = lazy(() =>
-  import("./features/workspaces/WorkspacesPage").then((m) => ({ default: m.WorkspacesPage }))
-);
-import { useToast } from "./hooks/useToast";
-import {
-  INITIAL_ACTIVITIES,
-  INITIAL_INVITATIONS,
-  INITIAL_MEMBERS,
-  INITIAL_PROJECTS,
-  INITIAL_WORKSPACES,
-} from "./services/mockData";
-import { tenantosService } from "./services/tenantosService";
-import type {
-  ActivityLog,
-  AppRoute,
-  PendingInvitation,
-  ProjectItem,
-  RoleName,
-  TeamMember,
-  UserProfile,
-  Workspace,
-} from "./types";
+
+const ROUTE_PERMISSIONS: Partial<Record<AppRoute, PermissionKey>> = {
+  pos: "billing:create",
+  billing: "billing:view",
+  reports: "reports:view",
+  team: "users:manage",
+  activity: "reports:view",
+};
 
 export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
+  const [tenantVerified, setTenantVerified] = useState(false);
   const [route, setRoute] = useState<AppRoute>("overview");
   const [darkMode, setDarkMode] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
@@ -57,18 +85,31 @@ export default function App() {
   );
   const [previewState, setPreviewState] = useState<SystemStateKind | "skeleton" | null>(null);
 
-  const [workspaces, setWorkspaces] = useState<Workspace[]>(INITIAL_WORKSPACES);
-  const [activeWorkspaceId, setActiveWorkspaceId] = useState<string>(INITIAL_WORKSPACES[0].id);
-  const [projects, setProjects] = useState<ProjectItem[]>(INITIAL_PROJECTS);
+  const [restaurants, setRestaurants] = useState<RestaurantTenant[]>(INITIAL_RESTAURANTS);
+  const [activeTenantId, setActiveTenantId] = useState<string>(INITIAL_RESTAURANTS[0].id);
+  const [categories, setCategories] = useState<MenuCategory[]>(INITIAL_CATEGORIES);
+  const [menuItems, setMenuItems] = useState<MenuItem[]>(INITIAL_MENU_ITEMS);
+  const [orders, setOrders] = useState<RestaurantOrder[]>(INITIAL_ORDERS);
+  const [transactions, setTransactions] = useState<BillingTransaction[]>(INITIAL_TRANSACTIONS);
   const [members, setMembers] = useState<TeamMember[]>(INITIAL_MEMBERS);
   const [invitations, setInvitations] = useState<PendingInvitation[]>(INITIAL_INVITATIONS);
   const [activities, setActivities] = useState<ActivityLog[]>(INITIAL_ACTIVITIES);
 
   const { toasts, pushToast, dismissToast } = useToast();
 
+  const activeRestaurant = useMemo(
+    () => restaurants.find((r) => r.id === activeTenantId) ?? restaurants[0],
+    [restaurants, activeTenantId]
+  );
+
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", darkMode ? "dark" : "light");
   }, [darkMode]);
+
+  // Dynamic White-Labeling: apply active restaurant accent color
+  useEffect(() => {
+    document.documentElement.style.setProperty("--accent-coral", activeRestaurant.accentColor);
+  }, [activeRestaurant.accentColor]);
 
   useEffect(() => {
     const goOnline = () => setIsOnline(true);
@@ -79,6 +120,12 @@ export default function App() {
       window.removeEventListener("online", goOnline);
       window.removeEventListener("offline", goOffline);
     };
+  }, []);
+
+  useEffect(() => {
+    const onExpired = () => setPreviewState("session-expired");
+    window.addEventListener("tenantos:session-expired", onExpired);
+    return () => window.removeEventListener("tenantos:session-expired", onExpired);
   }, []);
 
   useEffect(() => {
@@ -95,11 +142,6 @@ export default function App() {
       });
   }, []);
 
-  const activeWorkspace = useMemo(
-    () => workspaces.find((w) => w.id === activeWorkspaceId) ?? workspaces[0],
-    [workspaces, activeWorkspaceId]
-  );
-
   function recordActivity(
     category: ActivityLog["category"],
     action: string,
@@ -107,8 +149,8 @@ export default function App() {
   ) {
     if (!user) return;
     const item: ActivityLog = {
-      id: `EVT_${Math.floor(100000 + Math.random() * 899999)}`,
-      workspaceId: activeWorkspace.id,
+      id: `EVT_${Math.floor(10000 + Math.random() * 89999)}`,
+      tenantId: activeRestaurant.id,
       actorName: user.displayName,
       actorEmail: user.email,
       category,
@@ -120,14 +162,31 @@ export default function App() {
     setActivities((prev) => [item, ...prev]);
   }
 
-  function handleSwitchWorkspace(workspaceId: string) {
-    const target = workspaces.find((w) => w.id === workspaceId);
+  async function handleSwitchRestaurant(tenantId: string) {
+    const target = restaurants.find((r) => r.id === tenantId);
     if (!target || target.status !== "Active") {
-      pushToast("error", "Workspace unavailable", "Suspended or inactive workspaces cannot be opened.");
+      setPreviewState("tenant-suspended");
+      pushToast("error", "Restaurant suspended", "Selected restaurant is currently inactive.");
       return;
     }
-    setActiveWorkspaceId(workspaceId);
-    pushToast("info", "Workspace switched", `Active context: ${target.name}`);
+
+    if (!isDemoMode) {
+      try {
+        const res = await tenantosService.verifyTenantMembership(target.id);
+        if (!res.active) {
+          setPreviewState("unauthorized");
+          return;
+        }
+      } catch {
+        setPreviewState("unauthorized");
+        return;
+      }
+    }
+
+    setPreviewState(null);
+    setActiveTenantId(tenantId);
+    setTenantVerified(true);
+    pushToast("info", "Restaurant switched", `Active tenant: ${target.name}`);
   }
 
   async function handleLogout() {
@@ -136,6 +195,7 @@ export default function App() {
     localStorage.removeItem("refreshToken");
     setUser(null);
     setIsDemoMode(false);
+    setTenantVerified(false);
     setRoute("overview");
   }
 
@@ -155,6 +215,7 @@ export default function App() {
           onAuthenticated={(u, demo) => {
             setUser(u);
             setIsDemoMode(demo);
+            setTenantVerified(false);
             setRoute("overview");
           }}
           onNotify={pushToast}
@@ -164,15 +225,55 @@ export default function App() {
     );
   }
 
+  if (!tenantVerified) {
+    if (previewState === "unauthorized") {
+      return (
+        <SystemStateScreen
+          kind="unauthorized"
+          onPrimaryAction={() => setPreviewState(null)}
+        />
+      );
+    }
+    return (
+      <>
+        <WorkspaceGatePage
+          user={user}
+          restaurants={restaurants}
+          isDemoMode={isDemoMode}
+          onVerifiedSelect={(tenant) => {
+            setActiveTenantId(tenant.id);
+            setTenantVerified(true);
+            setRoute("overview");
+            pushToast("success", "Membership verified", `Entered ${tenant.name}`);
+          }}
+          onUnauthorized={() => setPreviewState("unauthorized")}
+          onCreateNew={() => {
+            setTenantVerified(true);
+            setRoute("onboarding");
+          }}
+          onLogout={() => void handleLogout()}
+        />
+        <ToastContainer toasts={toasts} onDismiss={dismissToast} />
+      </>
+    );
+  }
+
+  const requiredPerm = ROUTE_PERMISSIONS[route];
+  const hasRouteAccess =
+    !requiredPerm || ROLE_PERMISSION_MATRIX[user.platformRole].includes(requiredPerm);
+
   return (
     <>
       <AppShell
         route={route}
-        onNavigate={setRoute}
+        onNavigate={(next) => {
+          setPreviewState(null);
+          setRoute(next);
+        }}
         user={user}
-        workspaces={workspaces}
-        activeWorkspace={activeWorkspace}
-        onSwitchWorkspace={handleSwitchWorkspace}
+        restaurants={restaurants}
+        activeRestaurant={activeRestaurant}
+        onSwitchRestaurant={handleSwitchRestaurant}
         darkMode={darkMode}
         onToggleDarkMode={setDarkMode}
         onLogout={() => void handleLogout()}
@@ -202,100 +303,145 @@ export default function App() {
             secondaryLabel="Exit Preview"
             onSecondaryAction={() => setPreviewState(null)}
           />
+        ) : !hasRouteAccess ? (
+          <SystemStateScreen
+            kind="unauthorized"
+            onPrimaryAction={() => setRoute("overview")}
+          />
         ) : route === "overview" ? (
           <OverviewDashboard
             user={user}
-            workspaces={workspaces}
-            activeWorkspace={activeWorkspace}
-            projects={projects}
-            activities={activities}
-            onSwitchWorkspace={handleSwitchWorkspace}
+            restaurants={restaurants}
+            activeRestaurant={activeRestaurant}
+            orders={orders}
+            transactions={transactions}
+            menuItems={menuItems}
+            onSwitchRestaurant={handleSwitchRestaurant}
             onNavigate={setRoute}
           />
-        ) : null}
-
-        {!previewState && route !== "overview" ? (
+        ) : (
           <Suspense fallback={<DashboardSkeleton />}>
-            {route === "onboarding" ? (
-              <OnboardingPage
-                workspaces={workspaces}
-                onCreateWorkspace={(ws) => {
-                  setWorkspaces((prev) => [ws, ...prev]);
-                  recordActivity("Workspace", "Organization Provisioned", `Created ${ws.name}.`);
-                }}
-                onSelectWorkspace={(id) => {
-                  handleSwitchWorkspace(id);
-                  setRoute("overview");
+            {route === "pos" ? (
+              <PosPage
+                activeRestaurant={activeRestaurant}
+                categories={categories}
+                menuItems={menuItems}
+                cashierName={user.displayName}
+                onCompleteOrder={(newOrder) => {
+                  setOrders((prev) => [newOrder, ...prev]);
+                  const txn: BillingTransaction = {
+                    id: `TXN_${Math.floor(10000 + Math.random() * 89999)}`,
+                    tenantId: activeRestaurant.id,
+                    orderId: newOrder.id,
+                    orderNumber: newOrder.orderNumber,
+                    amount: newOrder.total,
+                    paymentMethod: newOrder.paymentMethod,
+                    status: "Paid",
+                    cashierName: user.displayName,
+                    createdAt: newOrder.createdAt,
+                  };
+                  setTransactions((prev) => [txn, ...prev]);
+                  setMenuItems((prev) =>
+                    prev.map((m) => {
+                      const ordered = newOrder.items.find((i) => i.menuItemId === m.id);
+                      return ordered ? { ...m, soldCount: m.soldCount + ordered.quantity } : m;
+                    })
+                  );
+                  recordActivity(
+                    "Billing",
+                    `Bill Generated (${newOrder.orderNumber})`,
+                    `Created ${newOrder.orderType} bill via ${newOrder.paymentMethod} (${activeRestaurant.currencySymbol}${newOrder.total.toFixed(2)}).`
+                  );
                 }}
                 onNotify={pushToast}
               />
             ) : null}
 
-            {route === "workspaces" ? (
-              <WorkspacesPage
-                workspaces={workspaces}
-                activeWorkspace={activeWorkspace}
+            {route === "menu" ? (
+              <MenuPage
+                activeRestaurant={activeRestaurant}
+                categories={categories}
+                menuItems={menuItems}
                 currentUserRole={user.platformRole}
-                onSwitchWorkspace={handleSwitchWorkspace}
-                onCreateWorkspace={(ws) => {
-                  setWorkspaces((prev) => [ws, ...prev]);
-                  recordActivity("Workspace", "Workspace Created", `Created ${ws.name}.`);
+                onAddCategory={(cat) => {
+                  setCategories((prev) => [...prev, cat]);
+                  recordActivity("Menu", "Category Added", `Added category ${cat.name}.`);
                 }}
-                onUpdateWorkspace={(updated) => {
-                  setWorkspaces((prev) => prev.map((w) => (w.id === updated.id ? updated : w)));
-                  recordActivity("Workspace", "Workspace Updated", `Updated ${updated.name}.`);
+                onCreateItem={(item) => {
+                  setMenuItems((prev) => [item, ...prev]);
+                  recordActivity("Menu", "Menu Item Added", `Added ${item.name}.`);
+                }}
+                onUpdateItem={(item) => {
+                  setMenuItems((prev) => prev.map((m) => (m.id === item.id ? item : m)));
+                  recordActivity("Menu", "Menu Item Updated", `Updated ${item.name}.`);
+                }}
+                onDeleteItem={(id) => {
+                  const target = menuItems.find((m) => m.id === id);
+                  setMenuItems((prev) => prev.filter((m) => m.id !== id));
+                  if (target) recordActivity("Menu", "Menu Item Deleted", `Deleted ${target.name}.`);
                 }}
                 onNotify={pushToast}
               />
             ) : null}
 
-            {route === "projects" ? (
-              <ProjectsPage
-                activeWorkspace={activeWorkspace}
-                projects={projects}
-                currentUserRole={user.platformRole}
-                ownerName={user.displayName}
-                onCreateProject={(prj) => {
-                  setProjects((prev) => [prj, ...prev]);
-                  recordActivity("Project", "Project Created", `Created ${prj.name} (${prj.key}).`);
-                }}
-                onUpdateProject={(prj) => {
-                  setProjects((prev) => prev.map((p) => (p.id === prj.id ? prj : p)));
-                  recordActivity("Project", "Project Updated", `Updated ${prj.name}.`);
-                }}
-                onDeleteProject={(id) => {
-                  const target = projects.find((p) => p.id === id);
-                  setProjects((prev) => prev.filter((p) => p.id !== id));
-                  if (target) {
-                    recordActivity("Project", "Project Deleted", `Deleted ${target.name}.`);
-                  }
+            {route === "orders" ? (
+              <OrdersPage
+                activeRestaurant={activeRestaurant}
+                orders={orders}
+                onUpdateOrderStatus={(orderId, nextStatus: OrderStatus) => {
+                  setOrders((prev) =>
+                    prev.map((o) => (o.id === orderId ? { ...o, status: nextStatus } : o))
+                  );
+                  recordActivity("Order", `Order ${nextStatus}`, `Updated order ${orderId} to ${nextStatus}.`);
                 }}
                 onNotify={pushToast}
+              />
+            ) : null}
+
+            {route === "billing" ? (
+              <BillingPage
+                activeRestaurant={activeRestaurant}
+                transactions={transactions}
+                currentUserRole={user.platformRole}
+                onRefundTransaction={(txnId) => {
+                  setTransactions((prev) =>
+                    prev.map((t) => (t.id === txnId ? { ...t, status: "Refunded" } : t))
+                  );
+                  recordActivity("Billing", "Transaction Refunded", `Refunded transaction ${txnId}.`);
+                }}
+                onNotify={pushToast}
+              />
+            ) : null}
+
+            {route === "reports" ? (
+              <ReportsPage
+                activeRestaurant={activeRestaurant}
+                orders={orders}
+                transactions={transactions}
+                menuItems={menuItems}
               />
             ) : null}
 
             {route === "team" ? (
               <TeamPage
-                activeWorkspace={activeWorkspace}
+                activeRestaurant={activeRestaurant}
                 members={members}
                 invitations={invitations}
                 currentUserRole={user.platformRole}
                 invitedBy={user.displayName}
                 onInviteMember={(inv) => {
                   setInvitations((prev) => [inv, ...prev]);
-                  recordActivity("User", "Member Invited", `Invited ${inv.email} as ${inv.role}.`);
+                  recordActivity("Permission", "Employee Invited", `Invited ${inv.email} as ${inv.role}.`);
                 }}
                 onRevokeInvite={(id) => setInvitations((prev) => prev.filter((i) => i.id !== id))}
                 onUpdateMember={(updated) => {
                   setMembers((prev) => prev.map((m) => (m.id === updated.id ? updated : m)));
-                  recordActivity("Security", "Member Updated", `Updated ${updated.name} (${updated.role}).`);
+                  recordActivity("Permission", "Employee Updated", `Updated ${updated.name} (${updated.role}).`);
                 }}
                 onRemoveMember={(id) => {
                   const target = members.find((m) => m.id === id);
                   setMembers((prev) => prev.filter((m) => m.id !== id));
-                  if (target) {
-                    recordActivity("User", "Member Removed", `Removed ${target.name}.`);
-                  }
+                  if (target) recordActivity("Permission", "Employee Removed", `Removed ${target.name}.`);
                 }}
                 onNotify={pushToast}
               />
@@ -306,31 +452,47 @@ export default function App() {
                 currentUserRole={user.platformRole}
                 onChangeSimulatedRole={(role: RoleName) => {
                   setUser((prev) => (prev ? { ...prev, platformRole: role } : prev));
-                  pushToast("info", "Role preview updated", `UI now reflects ${role} permissions.`);
+                  pushToast("info", "Role updated", `UI now reflects ${role} permissions.`);
                 }}
               />
             ) : null}
 
             {route === "activity" ? (
-              <ActivityPage activeWorkspace={activeWorkspace} activities={activities} />
+              <ActivityPage activeRestaurant={activeRestaurant} activities={activities} />
+            ) : null}
+
+            {route === "onboarding" ? (
+              <OnboardingPage
+                restaurants={restaurants}
+                onCreateRestaurant={(tenant) => {
+                  setRestaurants((prev) => [tenant, ...prev]);
+                  recordActivity("Settings", "Restaurant Provisioned", `Created ${tenant.name}.`);
+                }}
+                onSelectRestaurant={(id) => {
+                  handleSwitchRestaurant(id);
+                  setRoute("overview");
+                }}
+                onNotify={pushToast}
+              />
             ) : null}
 
             {route === "settings" ? (
               <SettingsPage
                 user={user}
-                activeWorkspace={activeWorkspace}
+                activeRestaurant={activeRestaurant}
                 darkMode={darkMode}
                 onToggleDarkMode={setDarkMode}
                 onUpdateUser={setUser}
-                onUpdateWorkspace={(updated) =>
-                  setWorkspaces((prev) => prev.map((w) => (w.id === updated.id ? updated : w)))
-                }
+                onUpdateRestaurant={(updated) => {
+                  setRestaurants((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+                  recordActivity("Settings", "Restaurant Updated", `Updated ${updated.name} branding/tax.`);
+                }}
                 onPreviewState={(kind) => setPreviewState(kind)}
                 onNotify={pushToast}
               />
             ) : null}
           </Suspense>
-        ) : null}
+        )}
       </AppShell>
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </>
