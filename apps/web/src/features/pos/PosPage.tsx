@@ -198,6 +198,18 @@ export function PosPage({
                   disabled={!item.available}
                   onClick={() => addToCart(item)}
                 >
+                  {item.imageUrl ? (
+                    <img
+                      src={item.imageUrl}
+                      alt={item.name}
+                      style={{
+                        width: "100%",
+                        height: "76px",
+                        objectFit: "cover",
+                        borderRadius: "10px",
+                      }}
+                    />
+                  ) : null}
                   <div style={{ display: "flex", justifyContent: "space-between", width: "100%", alignItems: "center" }}>
                     <span
                       className={`veg-indicator ${item.vegType === "Non-Veg" ? "nonveg" : ""}`}

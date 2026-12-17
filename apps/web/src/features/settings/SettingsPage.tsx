@@ -10,6 +10,7 @@ interface SettingsPageProps {
   onToggleDarkMode: (dark: boolean) => void;
   onUpdateUser: (user: UserProfile) => void;
   onUpdateRestaurant: (tenant: RestaurantTenant) => void;
+  onResetDemoData: () => void;
   onPreviewState: (kind: SystemStateKind | "skeleton") => void;
   onNotify: (tone: "success" | "error" | "info", title: string, desc?: string) => void;
 }
@@ -21,6 +22,7 @@ export function SettingsPage({
   onToggleDarkMode,
   onUpdateUser,
   onUpdateRestaurant,
+  onResetDemoData,
   onPreviewState,
   onNotify,
 }: SettingsPageProps) {
@@ -206,6 +208,9 @@ export function SettingsPage({
           </button>
           <button type="button" className="btn-light-pill" onClick={() => onPreviewState("skeleton")}>
             Loading Skeleton
+          </button>
+          <button type="button" className="btn-danger-pill" onClick={onResetDemoData}>
+            Reset Demo Data
           </button>
         </div>
       </div>

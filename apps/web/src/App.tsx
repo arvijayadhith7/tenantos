@@ -74,6 +74,19 @@ const ROUTE_PERMISSIONS: Partial<Record<AppRoute, PermissionKey>> = {
   activity: "reports:view",
 };
 
+const STORAGE_KEY = "tenantos_demo_v1";
+
+function loadSaved<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw) as Record<string, T>;
+    return parsed[key] ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export default function App() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isDemoMode, setIsDemoMode] = useState(false);
@@ -85,15 +98,31 @@ export default function App() {
   );
   const [previewState, setPreviewState] = useState<SystemStateKind | "skeleton" | null>(null);
 
-  const [restaurants, setRestaurants] = useState<RestaurantTenant[]>(INITIAL_RESTAURANTS);
+  const [restaurants, setRestaurants] = useState<RestaurantTenant[]>(() =>
+    loadSaved("restaurants", INITIAL_RESTAURANTS)
+  );
   const [activeTenantId, setActiveTenantId] = useState<string>(INITIAL_RESTAURANTS[0].id);
-  const [categories, setCategories] = useState<MenuCategory[]>(INITIAL_CATEGORIES);
-  const [menuItems, setMenuItems] = useState<MenuItem[]>(INITIAL_MENU_ITEMS);
-  const [orders, setOrders] = useState<RestaurantOrder[]>(INITIAL_ORDERS);
-  const [transactions, setTransactions] = useState<BillingTransaction[]>(INITIAL_TRANSACTIONS);
-  const [members, setMembers] = useState<TeamMember[]>(INITIAL_MEMBERS);
-  const [invitations, setInvitations] = useState<PendingInvitation[]>(INITIAL_INVITATIONS);
-  const [activities, setActivities] = useState<ActivityLog[]>(INITIAL_ACTIVITIES);
+  const [categories, setCategories] = useState<MenuCategory[]>(() =>
+    loadSaved("categories", INITIAL_CATEGORIES)
+  );
+  const [menuItems, setMenuItems] = useState<MenuItem[]>(() =>
+    loadSaved("menuItems", INITIAL_MENU_ITEMS)
+  );
+  const [orders, setOrders] = useState<RestaurantOrder[]>(() =>
+    loadSaved("orders", INITIAL_ORDERS)
+  );
+  const [transactions, setTransactions] = useState<BillingTransaction[]>(() =>
+    loadSaved("transactions", INITIAL_TRANSACTIONS)
+  );
+  const [members, setMembers] = useState<TeamMember[]>(() =>
+    loadSaved("members", INITIAL_MEMBERS)
+  );
+  const [invitations, setInvitations] = useState<PendingInvitation[]>(() =>
+    loadSaved("invitations", INITIAL_INVITATIONS)
+  );
+  const [activities, setActivities] = useState<ActivityLog[]>(() =>
+    loadSaved("activities", INITIAL_ACTIVITIES)
+  );
 
   const { toasts, pushToast, dismissToast } = useToast();
 
@@ -110,6 +139,27 @@ export default function App() {
   useEffect(() => {
     document.documentElement.style.setProperty("--accent-coral", activeRestaurant.accentColor);
   }, [activeRestaurant.accentColor]);
+
+  // Persist demo workspace state across reloads
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          restaurants,
+          categories,
+          menuItems,
+          orders,
+          transactions,
+          members,
+          invitations,
+          activities,
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [restaurants, categories, menuItems, orders, transactions, members, invitations, activities]);
 
   useEffect(() => {
     const goOnline = () => setIsOnline(true);
@@ -486,6 +536,19 @@ export default function App() {
                 onUpdateRestaurant={(updated) => {
                   setRestaurants((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
                   recordActivity("Settings", "Restaurant Updated", `Updated ${updated.name} branding/tax.`);
+                }}
+                onResetDemoData={() => {
+                  localStorage.removeItem(STORAGE_KEY);
+                  setRestaurants(INITIAL_RESTAURANTS);
+                  setActiveTenantId(INITIAL_RESTAURANTS[0].id);
+                  setCategories(INITIAL_CATEGORIES);
+                  setMenuItems(INITIAL_MENU_ITEMS);
+                  setOrders(INITIAL_ORDERS);
+                  setTransactions(INITIAL_TRANSACTIONS);
+                  setMembers(INITIAL_MEMBERS);
+                  setInvitations(INITIAL_INVITATIONS);
+                  setActivities(INITIAL_ACTIVITIES);
+                  pushToast("info", "Demo data reset", "Restored default Hotel Sai & Cafe Pune data.");
                 }}
                 onPreviewState={(kind) => setPreviewState(kind)}
                 onNotify={pushToast}
