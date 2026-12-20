@@ -7,3 +7,8 @@ export const registerUserSchema = z.object({
   email: emailSchema,
   password: passwordSchema,
 });
+
+export const loginUserSchema = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+});
