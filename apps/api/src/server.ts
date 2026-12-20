@@ -1,17 +1,27 @@
-﻿import "dotenv/config";
-import { createApp } from "./app";
-import { connectPlatformDB } from "./infrastructure/database/platform-connection";
+﻿import 'dotenv/config';
 
-const PORT = process.env.PORT || 4000;
+import app from './app.js';
+import { connectPlatformDatabase } from './infrastructure/database/connection/platform-connection.js';
+import { connectTenantCluster } from './infrastructure/database/connection/tenant-connection.js';
+
+const PORT = Number(process.env.PORT ?? 4000);
 
 async function startServer() {
-  await connectPlatformDB();
+  try {
+    // Connect platform database
+    await connectPlatformDatabase();
 
-  const app = createApp();
+    // Connect tenant database
+    await connectTenantCluster();
 
-  app.listen(PORT, () => {
-    console.log(`TenantOS API running on port ${PORT}`);
-  });
+    // Start API server
+    app.listen(PORT, () => {
+      console.log(`TenantOS API running on port ${PORT}`);
+    });
+  } catch (error) {
+    console.error('Failed to start TenantOS API:', error);
+    process.exit(1);
+  }
 }
 
-startServer();
+void startServer();
