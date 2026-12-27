@@ -56,6 +56,36 @@ const getPort = (): number => {
   return port;
 };
 
+// Frontend URL Validation
+const getFrontendUrl = (nodeEnv: string): string => {
+  const value = getRequiredEnv('FRONTEND_URL');
+
+  let url: URL;
+
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error('Invalid FRONTEND_URL environment variable');
+  }
+
+  if (
+    !['http:', 'https:'].includes(url.protocol) ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash
+  ) {
+    throw new Error('Invalid FRONTEND_URL environment variable');
+  }
+
+  if (nodeEnv === 'production' && url.protocol !== 'https:') {
+    throw new Error('FRONTEND_URL must use HTTPS in production');
+  }
+
+  return url.origin;
+};
+
 // Application Configuration
 const nodeEnv = process.env.NODE_ENV ?? 'development';
 const accessSecret = getSecretEnv('JWT_ACCESS_SECRET');
@@ -79,20 +109,27 @@ if (!['development', 'production', 'test'].includes(nodeEnv)) {
   throw new Error('Invalid NODE_ENV environment variable');
 }
 
+const frontendUrl = getFrontendUrl(nodeEnv);
+
 export const config = {
   NODE_ENV: nodeEnv,
+  FRONTEND_URL: frontendUrl,
   PORT: getPort(),
+
   MONGO_URI: getRequiredEnv('MONGO_URI'),
   PLATFORM_DB_NAME: getRequiredEnv('PLATFORM_DB_NAME'),
   TENANT_DB_NAME: getRequiredEnv('TENANT_DB_NAME'),
+
   // JWT Configuration
   JWT_ACCESS_SECRET: accessSecret,
   JWT_REFRESH_SECRET: refreshSecret,
   JWT_ACCESS_EXPIRES_IN: getJwtExpiry('JWT_ACCESS_EXPIRES_IN', '15m'),
   JWT_REFRESH_EXPIRES_IN: getJwtExpiry('JWT_REFRESH_EXPIRES_IN', '7d'),
+
   // Password Hashing
   BCRYPT_SALT_ROUNDS: getSaltRounds(),
-  // Email configuration
+
+  // Email Configuration
   RESEND_API_KEY: getRequiredEnv('RESEND_API_KEY'),
   EMAIL_FROM: getRequiredEnv('EMAIL_FROM'),
 } as const;
