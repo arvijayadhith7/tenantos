@@ -1,4 +1,4 @@
-import { Connection, Schema, Model } from 'mongoose';
+import { Schema, type Connection, type Model } from 'mongoose';
 
 export type UserStatus = 'pending_verification' | 'active' | 'suspended' | 'deactivated';
 

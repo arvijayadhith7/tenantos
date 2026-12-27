@@ -1,5 +1,4 @@
-
-import { Request, Response, NextFunction } from "express";
+import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
 
 interface AuthRequest extends Request {
@@ -23,7 +22,7 @@ export function authMiddleware(
     }
 
     const token = authHeader.split(" ")[1];
-    const jwtSecret = process.env.JWT_SECRET;
+    const jwtSecret = process.env.JWT_ACCESS_SECRET ?? process.env.JWT_SECRET;
 
     if (!jwtSecret) {
       return res.status(500).json({
@@ -40,7 +39,7 @@ export function authMiddleware(
     };
 
     next();
-  } catch (error) {
+  } catch {
     return res.status(401).json({
       message: "Invalid or expired token",
     });

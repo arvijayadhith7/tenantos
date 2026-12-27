@@ -1,4 +1,4 @@
-import { Connection, Schema, Model, Types } from 'mongoose';
+import { Schema, type Connection, type Model, type Types } from 'mongoose';
 
 export type ProjectStatus = 'planning' | 'active' | 'on_hold' | 'completed' | 'cancelled';
 
