@@ -19,6 +19,7 @@ import {
   ROLE_PERMISSION_MATRIX,
 } from "./services/mockData";
 import { tenantosService } from "./services/tenantosService";
+import { resolveTenantFromEmail } from "./utils/tenantResolution";
 import type {
   ActivityLog,
   AppRoute,
@@ -98,9 +99,12 @@ export default function App() {
   );
   const [previewState, setPreviewState] = useState<SystemStateKind | "skeleton" | null>(null);
 
-  const [restaurants, setRestaurants] = useState<RestaurantTenant[]>(() =>
-    loadSaved("restaurants", INITIAL_RESTAURANTS)
-  );
+  const [restaurants, setRestaurants] = useState<RestaurantTenant[]>(() => {
+    const saved = loadSaved("restaurants", INITIAL_RESTAURANTS);
+    const savedIds = new Set(saved.map((r) => r.id));
+    const missing = INITIAL_RESTAURANTS.filter((r) => !savedIds.has(r.id));
+    return missing.length > 0 ? [...saved, ...missing] : saved;
+  });
   const [activeTenantId, setActiveTenantId] = useState<string>(INITIAL_RESTAURANTS[0].id);
   const [categories, setCategories] = useState<MenuCategory[]>(() =>
     loadSaved("categories", INITIAL_CATEGORIES)
@@ -186,6 +190,11 @@ export default function App() {
       .then((profile) => {
         setUser(profile);
         setIsDemoMode(false);
+        const matched = resolveTenantFromEmail(profile.email, restaurants);
+        if (matched && matched.status === "Active") {
+          setActiveTenantId(matched.id);
+          setTenantVerified(true);
+        }
       })
       .catch(() => {
         localStorage.removeItem("accessToken");
@@ -227,9 +236,12 @@ export default function App() {
           setPreviewState("unauthorized");
           return;
         }
-      } catch {
-        setPreviewState("unauthorized");
-        return;
+      } catch (err: unknown) {
+        const status = (err as { status?: number })?.status;
+        if (status !== 404) {
+          setPreviewState("unauthorized");
+          return;
+        }
       }
     }
 
@@ -265,8 +277,19 @@ export default function App() {
           onAuthenticated={(u, demo) => {
             setUser(u);
             setIsDemoMode(demo);
-            setTenantVerified(false);
             setRoute("overview");
+            const matched = resolveTenantFromEmail(u.email, restaurants);
+            if (matched && matched.status === "Active") {
+              setActiveTenantId(matched.id);
+              setTenantVerified(true);
+              pushToast(
+                "success",
+                `Welcome to ${matched.name}`,
+                `Resolved workspace from @${u.email.split("@")[1] ?? matched.subdomain}`
+              );
+            } else {
+              setTenantVerified(false);
+            }
           }}
           onNotify={pushToast}
         />
