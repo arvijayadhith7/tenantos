@@ -1,16 +1,14 @@
-import express from 'express';
+
+import express, { type Express } from 'express';
 
 import { getPlatformConnection } from './infrastructure/database/connection/platform-connection.js';
-import { getTenantDatabaseConnection } from './infrastructure/database/connection/tenant-connection.js';
+import { getTenantClusterConnection } from './infrastructure/database/connection/tenant-connection.js';
 import { errorMiddleware } from './middleware/error.middleware.js';
 import routes from './routes/index.js';
 
-const app = express();
+const app: Express = express();
 
-// ----------------------------------------
 // Global Middleware
-// ----------------------------------------
-
 app.use(
   express.json({
     limit: '1mb',
@@ -24,11 +22,7 @@ app.use(
   }),
 );
 
-app.use('/api/v1', routes);
-// ----------------------------------------
 // Health Check
-// ----------------------------------------
-
 app.get('/health', (_req, res) => {
   res.status(200).json({
     success: true,
@@ -37,10 +31,7 @@ app.get('/health', (_req, res) => {
   });
 });
 
-// ----------------------------------------
 // Readiness Check
-// ----------------------------------------
-
 app.get('/ready', (_req, res) => {
   let platformDatabaseReady = false;
   let tenantDatabaseReady = false;
@@ -52,7 +43,7 @@ app.get('/ready', (_req, res) => {
   }
 
   try {
-    tenantDatabaseReady = getTenantDatabaseConnection().readyState === 1;
+    tenantDatabaseReady = getTenantClusterConnection().readyState === 1;
   } catch {
     tenantDatabaseReady = false;
   }
@@ -70,10 +61,10 @@ app.get('/ready', (_req, res) => {
   });
 });
 
-// ----------------------------------------
-// 404 Handler
-// ----------------------------------------
+// API Routes
+app.use('/api/v1', routes);
 
+// 404 Handler
 app.use((_req, res) => {
   res.status(404).json({
     success: false,
@@ -82,10 +73,7 @@ app.use((_req, res) => {
   });
 });
 
-// ----------------------------------------
 // Global Error Handler (Must Be Last)
-// ----------------------------------------
-
 app.use(errorMiddleware);
 
 export default app;
