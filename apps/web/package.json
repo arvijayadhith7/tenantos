@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --test src/validations/schemas.test.ts"
+    "test": "node --test src/validations/schemas.test.ts src/utils/tenantResolution.test.ts"
   },
   "dependencies": {
     "react": "^18.3.1",
