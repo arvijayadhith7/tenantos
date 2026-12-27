@@ -7,6 +7,23 @@ const isDevelopment = config.NODE_ENV === 'development';
 export const logger = pino({
   level: isDevelopment ? 'debug' : 'info',
 
+  redact: {
+    paths: [
+      'password',
+      'passwordHash',
+      'accessToken',
+      'refreshToken',
+      'resetToken',
+      'verificationToken',
+      'token',
+      'authorization',
+      'headers.authorization',
+      'headers.cookie',
+      'cookie',
+    ],
+    censor: '[REDACTED]',
+  },
+
   ...(isDevelopment && {
     transport: {
       target: 'pino-pretty',

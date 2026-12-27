@@ -5,6 +5,8 @@ export class AppError extends Error {
   constructor(message: string, statusCode: number = 500, isOperational: boolean = true) {
     super(message);
 
+    Object.setPrototypeOf(this, new.target.prototype);
+
     this.name = 'AppError';
     this.statusCode = statusCode;
     this.isOperational = isOperational;
