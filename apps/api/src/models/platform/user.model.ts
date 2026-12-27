@@ -20,6 +20,7 @@ export interface IUser {
   emailVerifiedAt?: Date;
   avatarUrl?: string;
   lastLoginAt?: Date;
+  deletedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -80,6 +81,11 @@ const userSchema = new Schema<IUser>(
     avatarUrl: String,
 
     lastLoginAt: Date,
+
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
