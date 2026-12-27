@@ -4,10 +4,20 @@ import { config } from '../../config/config.js';
 
 const isDevelopment = config.NODE_ENV === 'development';
 
+let hasPinoPretty = false;
+if (isDevelopment) {
+  try {
+    require.resolve('pino-pretty');
+    hasPinoPretty = true;
+  } catch {
+    hasPinoPretty = false;
+  }
+}
+
 export const logger = pino({
   level: isDevelopment ? 'debug' : 'info',
 
-  ...(isDevelopment && {
+  ...(hasPinoPretty && {
     transport: {
       target: 'pino-pretty',
       options: {
