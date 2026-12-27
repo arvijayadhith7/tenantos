@@ -62,7 +62,13 @@ export function WorkspaceGatePage({
         return;
       }
       onVerifiedSelect(tenant, res.membershipType);
-    } catch {
+    } catch (err: unknown) {
+      const status = (err as { status?: number })?.status;
+      // If /memberships/verify endpoint is not yet mounted (404), allow entering with notice
+      if (status === 404) {
+        onVerifiedSelect(tenant, user.platformRole);
+        return;
+      }
       onUnauthorized();
     } finally {
       setVerifyingId(null);

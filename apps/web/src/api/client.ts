@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:4000/api/v1";
+const API_URL = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
 export class ApiClientError extends Error {
   public readonly status: number;

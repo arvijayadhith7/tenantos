@@ -3,12 +3,14 @@ import type { RoleName, UserProfile } from "../types";
 
 export interface LoginResult {
   accessToken: string;
-  refreshToken: string;
+  refreshToken?: string;
   user?: {
     id: string;
     email: string;
-    displayName: string;
+    name?: string;
+    displayName?: string;
     platformRole?: string;
+    status?: string;
     emailVerified?: boolean;
   };
 }
@@ -42,7 +44,7 @@ export const tenantosService = {
   async register(displayName: string, email: string, password: string): Promise<UserProfile> {
     return apiRequest<UserProfile>("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ displayName, email, password }),
+      body: JSON.stringify({ name: displayName, email, password }),
     });
   },
 

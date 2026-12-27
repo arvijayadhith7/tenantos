@@ -60,7 +60,9 @@ export function AuthPages({ onAuthenticated, onNotify }: AuthPagesProps) {
     try {
       const data = await tenantosService.login(parsed.data.email, parsed.data.password);
       localStorage.setItem("accessToken", data.accessToken);
-      localStorage.setItem("refreshToken", data.refreshToken);
+      if (data.refreshToken) {
+        localStorage.setItem("refreshToken", data.refreshToken);
+      }
       const role =
         data.user?.platformRole === "Manager" || data.user?.platformRole === "Waiter"
           ? data.user.platformRole
@@ -68,7 +70,8 @@ export function AuthPages({ onAuthenticated, onNotify }: AuthPagesProps) {
       onAuthenticated(
         {
           id: data.user?.id ?? "usr_live",
-          displayName: data.user?.displayName ?? parsed.data.email.split("@")[0] ?? "User",
+          displayName:
+            data.user?.displayName ?? data.user?.name ?? parsed.data.email.split("@")[0] ?? "User",
           email: data.user?.email ?? parsed.data.email,
           platformRole: role,
           emailVerified: data.user?.emailVerified ?? true,
