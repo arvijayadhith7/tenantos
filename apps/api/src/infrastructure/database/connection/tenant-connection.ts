@@ -13,19 +13,21 @@ export const connectTenantCluster = async (): Promise<void> => {
     throw new Error('Tenant cluster is shutting down');
   }
 
-  // Reuse an already-established connection
+  // Reuse an already-established connection.
   if (tenantClusterConnection?.readyState === 1) {
     return;
   }
 
-  // Reuse an ongoing connection attempt
+  // Reuse an ongoing connection attempt.
   if (tenantClusterConnectionPromise) {
     await tenantClusterConnectionPromise;
+
     if (isTenantClusterShuttingDown) {
       throw new Error('Tenant cluster is shutting down');
     }
 
     const activeConnection = tenantClusterConnection;
+
     if (!activeConnection || activeConnection.readyState !== 1) {
       throw new Error('Tenant cluster connection is not available');
     }
@@ -49,16 +51,11 @@ export const connectTenantCluster = async (): Promise<void> => {
 
     tenantClusterConnection = connection;
 
-    logger.info({
-      database: config.TENANT_DB_NAME
-    }, 'Tenant cluster connected successfully');
+    logger.info('Tenant MongoDB cluster connected successfully');
   } catch (error) {
     tenantClusterConnection = null;
 
-    logger.error(
-      { err: error, database: config.TENANT_DB_NAME },
-      'Tenant cluster connection failed',
-    );
+    logger.error({ err: error }, 'Tenant MongoDB cluster connection failed');
 
     await connection.close().catch(() => {});
 
@@ -68,7 +65,8 @@ export const connectTenantCluster = async (): Promise<void> => {
   }
 };
 
-export const getTenantDatabaseConnection = (): Connection => {
+// Returns the shared MongoDB cluster connection.
+export const getTenantClusterConnection = (): Connection => {
   if (isTenantClusterShuttingDown) {
     throw new Error('Tenant cluster is shutting down');
   }
@@ -77,22 +75,40 @@ export const getTenantDatabaseConnection = (): Connection => {
     throw new Error('Tenant cluster is not connected');
   }
 
-  return tenantClusterConnection.useDb(config.TENANT_DB_NAME, {
+  return tenantClusterConnection;
+};
+
+// Returns a database-specific connection.
+// databaseName must come from a backend-verified TenantRegistry record.
+export const getTenantDatabaseConnection = (databaseName: string): Connection => {
+  if (isTenantClusterShuttingDown) {
+    throw new Error('Tenant cluster is shutting down');
+  }
+
+  if (!tenantClusterConnection || tenantClusterConnection.readyState !== 1) {
+    throw new Error('Tenant cluster is not connected');
+  }
+
+  if (!/^tenantos_t_[a-f0-9]+$/.test(databaseName)) {
+    throw new Error('Invalid tenant database name');
+  }
+
+  return tenantClusterConnection.useDb(databaseName, {
     useCache: true,
   });
 };
 
 export const disconnectTenantCluster = (): Promise<void> => {
-  // Reuse existing shutdown operation
+  // Reuse existing shutdown operation.
   if (tenantClusterDisconnectPromise) {
     return tenantClusterDisconnectPromise;
   }
 
-  // Prevent new connections
+  // Prevent new database connections.
   isTenantClusterShuttingDown = true;
 
   tenantClusterDisconnectPromise = (async () => {
-    // Wait for ongoing connection attempt
+    // Wait for an ongoing connection attempt.
     if (tenantClusterConnectionPromise) {
       await tenantClusterConnectionPromise.catch(() => {});
     }
@@ -103,12 +119,12 @@ export const disconnectTenantCluster = (): Promise<void> => {
 
     const connection = tenantClusterConnection;
 
-    // Clear reference before closing
+    // Clear reference before closing.
     tenantClusterConnection = null;
 
     await connection.close();
 
-    logger.info({ database: config.TENANT_DB_NAME }, 'Tenant cluster disconnected');
+    logger.info('Tenant MongoDB cluster disconnected');
   })();
 
   return tenantClusterDisconnectPromise;
