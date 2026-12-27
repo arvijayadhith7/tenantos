@@ -1,7 +1,7 @@
-export type TenantStatus = 'active' | 'inactive' | 'suspended' | 'pending';
+import type { Connection } from 'mongoose';
 
 export interface TenantContext {
   tenantId: string;
   databaseName: string;
-  status: TenantStatus;
+  connection: Connection;
 }
