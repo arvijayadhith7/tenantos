@@ -1,5 +1,4 @@
-
-import { Router, type Router as ExpressRouter } from 'express';
+﻿import { Router, type Router as ExpressRouter } from 'express';
 
 import {
   loginRateLimiter,
@@ -34,6 +33,8 @@ import { resetPasswordController } from '../controllers/reset-password.controlle
 import { resetPasswordSchema } from '../validators/reset-password.validator.js';
 import { accountDeletionController } from '../controllers/account-deletion.controller.js';
 import { accountDeletionSchema } from '../validators/account-deletion.validator.js';
+
+
 
 const router: ExpressRouter = Router();
 
@@ -77,8 +78,12 @@ router.post(
   refreshTokenController,
 );
 
-// GET /me
-router.get('/me', authenticate, currentUserController);
+// GET /me - [Get authenticated user profile]
+router.get(
+  '/me',
+  authenticate,
+  currentUserController,
+);
 
 // POST /forgot-password
 router.post(
@@ -97,9 +102,14 @@ router.post(
 );
 
 // POST /logout
-router.post('/logout', logoutRateLimiter, validate(logoutSchema), logoutController);
+router.post(
+  '/logout',
+  logoutRateLimiter,
+  validate(logoutSchema),
+  logoutController,
+);
 
-// DELETE /account
+// DELETE /account - Deactivate authenticated user's account.
 router.delete(
   '/account',
   authenticate,
@@ -109,3 +119,4 @@ router.delete(
 );
 
 export default router;
+
