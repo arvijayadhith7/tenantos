@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   getAllProjects: vi.fn(),
   getProjectById: vi.fn(),
   updateProject: vi.fn(),
+  deleteProject: vi.fn(),
 }));
 
 vi.mock('../src/modules/projects/services/project.service.js', () => ({
@@ -13,6 +14,7 @@ vi.mock('../src/modules/projects/services/project.service.js', () => ({
   getAllProjects: mocks.getAllProjects,
   getProjectById: mocks.getProjectById,
   updateProject: mocks.updateProject,
+  deleteProject: mocks.deleteProject,
 }));
 
 import {
@@ -20,6 +22,7 @@ import {
   getAllProjectsController,
   getProjectByIdController,
   updateProjectController,
+  deleteProjectController,
 } from '../src/modules/projects/controllers/project.controller.js';
 
 import type { Request, Response, NextFunction } from 'express';
@@ -55,6 +58,7 @@ const createMockRequest = (overrides: Record<string, unknown> = {}) => {
       connection,
     },
     params: {},
+    query: {},
     validatedData: {},
     ...overrides,
   } as unknown as Request;
@@ -263,5 +267,94 @@ describe('Project Controller Tests', () => {
       }),
     );
     expect(mocks.updateProject).not.toHaveBeenCalled();
+  });
+
+  it('should soft delete a project and return 200', async () => {
+    mocks.deleteProject.mockResolvedValue({
+      ...project,
+      isDeleted: true,
+    });
+
+    const req = createMockRequest({
+      params: { projectId },
+      query: { mode: 'soft' },
+    });
+
+    const res = createMockResponse();
+    const next = vi.fn();
+
+    await deleteProjectController(
+      req,
+      res,
+      next as unknown as NextFunction,
+    );
+
+    expect(mocks.deleteProject).toHaveBeenCalledWith(
+      connection,
+      projectId,
+      'soft',
+    );
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(vi.mocked(res.json).mock.calls[0][0]).toMatchObject({
+      success: true,
+      message: 'Project soft deleted successfully.',
+    });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('should hard delete a project and return 200', async () => {
+    mocks.deleteProject.mockResolvedValue(project);
+
+    const req = createMockRequest({
+      params: { projectId },
+      query: { mode: 'hard' },
+    });
+
+    const res = createMockResponse();
+    const next = vi.fn();
+
+    await deleteProjectController(
+      req,
+      res,
+      next as unknown as NextFunction,
+    );
+
+    expect(mocks.deleteProject).toHaveBeenCalledWith(
+      connection,
+      projectId,
+      'hard',
+    );
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(vi.mocked(res.json).mock.calls[0][0]).toMatchObject({
+      success: true,
+      message: 'Project permanently deleted successfully.',
+    });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it('should forward error when delete mode is invalid', async () => {
+    const req = createMockRequest({
+      params: { projectId },
+      query: { mode: 'invalid' },
+    });
+
+    const res = createMockResponse();
+    const next = vi.fn();
+
+    await deleteProjectController(
+      req,
+      res,
+      next as unknown as NextFunction,
+    );
+
+    expect(next).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'Please provide a valid delete mode: soft or hard.',
+      }),
+    );
+
+    expect(mocks.deleteProject).not.toHaveBeenCalled();
   });
 });

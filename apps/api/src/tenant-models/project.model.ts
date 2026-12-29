@@ -1,3 +1,4 @@
+
 import { Connection, Schema, Model, Types } from 'mongoose';
 
 export type ProjectStatus = 'planning' | 'active' | 'on_hold' | 'completed' | 'cancelled';
@@ -19,6 +20,10 @@ export interface IProject {
 
   createdAt: Date;
   updatedAt: Date;
+
+  // Soft delete fields
+  isDeleted: boolean;
+  deletedAt?: Date | null;
 }
 
 const projectSchema = new Schema<IProject>(
@@ -74,6 +79,17 @@ const projectSchema = new Schema<IProject>(
       ref: 'User',
       required: true,
     },
+
+    isDeleted: {
+      type: Boolean,
+      default: false,
+      required: true,
+    },
+
+    deletedAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -95,6 +111,9 @@ projectSchema.index({ createdBy: 1 });
 
 // Useful for sorting projects by creation date.
 projectSchema.index({ createdAt: -1 });
+
+// Useful for filtering deleted projects.
+projectSchema.index({ isDeleted: 1 });
 
 export const getProjectModel = (connection: Connection): Model<IProject> => {
   return connection.models.Project || connection.model<IProject>('Project', projectSchema);

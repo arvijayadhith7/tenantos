@@ -1,3 +1,4 @@
+
 import { Types } from 'mongoose';
 
 import { getProjectModel } from '../../../tenant-models/project.model.js';
@@ -16,6 +17,8 @@ export interface CreateProjectInput {
 }
 
 export type UpdateProjectInput = Partial<CreateProjectInput>;
+
+export type ProjectDeleteMode = 'soft' | 'hard';
 
 export const createProject = async (
   connection: Parameters<typeof getProjectModel>[0],
@@ -52,7 +55,9 @@ export const getAllProjects = async (
 ) => {
   const Project = getProjectModel(connection);
 
-  return Project.find().sort({ createdAt: -1 }).lean();
+  return Project.find({ isDeleted: { $ne: true } })
+    .sort({ createdAt: -1 })
+    .lean();
 };
 
 export const getProjectById = async (
@@ -64,7 +69,11 @@ export const getProjectById = async (
   }
 
   const Project = getProjectModel(connection);
-  const project = await Project.findById(projectId).lean();
+
+  const project = await Project.findOne({
+    _id: projectId,
+    isDeleted: { $ne: true },
+  }).lean();
 
   if (!project) {
     throw new AppError('Project not found.', 404);
@@ -85,8 +94,11 @@ export const updateProject = async (
   const Project = getProjectModel(connection);
 
   try {
-    const project = await Project.findByIdAndUpdate(
-      projectId,
+    const project = await Project.findOneAndUpdate(
+      {
+        _id: projectId,
+        isDeleted: { $ne: true },
+      },
       { $set: updateData },
       { new: true, runValidators: true },
     ).lean();
@@ -108,4 +120,51 @@ export const updateProject = async (
 
     throw error;
   }
+};
+
+// Soft Delete and Hard Delete
+export const deleteProject = async (
+  connection: Parameters<typeof getProjectModel>[0],
+  projectId: string,
+  mode: ProjectDeleteMode,
+) => {
+  if (!Types.ObjectId.isValid(projectId)) {
+    throw new AppError('Invalid project ID.', 400);
+  }
+
+  if (mode !== 'soft' && mode !== 'hard') {
+    throw new AppError('Invalid delete mode. Use soft or hard.', 400);
+  }
+
+  const Project = getProjectModel(connection);
+
+  if (mode === 'soft') {
+    const project = await Project.findOneAndUpdate(
+      {
+        _id: projectId,
+        isDeleted: { $ne: true },
+      },
+      {
+        $set: {
+          isDeleted: true,
+          deletedAt: new Date(),
+        },
+      },
+      { new: true },
+    ).lean();
+
+    if (!project) {
+      throw new AppError('Project not found.', 404);
+    }
+
+    return project;
+  }
+
+  const project = await Project.findByIdAndDelete(projectId).lean();
+
+  if (!project) {
+    throw new AppError('Project not found.', 404);
+  }
+
+  return project;
 };

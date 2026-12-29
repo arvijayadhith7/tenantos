@@ -15,9 +15,8 @@ import {
   getAllProjects,
   getProjectById,
   updateProject,
+  deleteProject,
 } from '../src/modules/projects/services/project.service.js';
-
-import { AppError } from '../src/utils/errors/app-error.js';
 
 const userId = new Types.ObjectId().toString();
 const projectId = new Types.ObjectId().toString();
@@ -29,14 +28,16 @@ const mockProject = {
   status: 'active',
   priority: 'high',
   createdBy: new Types.ObjectId(userId),
+  isDeleted: false,
 };
 
 describe('Project Service Tests', () => {
   const Project = {
     create: vi.fn(),
     find: vi.fn(),
-    findById: vi.fn(),
-    findByIdAndUpdate: vi.fn(),
+    findOne: vi.fn(),
+    findOneAndUpdate: vi.fn(),
+    findByIdAndDelete: vi.fn(),
   };
 
   const connection = {} as never;
@@ -91,7 +92,7 @@ describe('Project Service Tests', () => {
     });
   });
 
-  it('should return all projects sorted by creation date', async () => {
+  it('should return all active projects sorted by creation date', async () => {
     const projects = [mockProject];
     const lean = vi.fn().mockResolvedValue(projects);
     const sort = vi.fn().mockReturnValue({ lean });
@@ -100,18 +101,23 @@ describe('Project Service Tests', () => {
 
     const result = await getAllProjects(connection);
 
-    expect(Project.find).toHaveBeenCalledWith();
+    expect(Project.find).toHaveBeenCalledWith({
+      isDeleted: { $ne: true },
+    });
     expect(sort).toHaveBeenCalledWith({ createdAt: -1 });
     expect(result).toEqual(projects);
   });
 
   it('should return a project by valid ID', async () => {
     const lean = vi.fn().mockResolvedValue(mockProject);
-    Project.findById.mockReturnValue({ lean });
+    Project.findOne.mockReturnValue({ lean });
 
     const result = await getProjectById(connection, projectId);
 
-    expect(Project.findById).toHaveBeenCalledWith(projectId);
+    expect(Project.findOne).toHaveBeenCalledWith({
+      _id: projectId,
+      isDeleted: { $ne: true },
+    });
     expect(result).toEqual(mockProject);
   });
 
@@ -123,12 +129,12 @@ describe('Project Service Tests', () => {
       statusCode: 400,
     });
 
-    expect(Project.findById).not.toHaveBeenCalled();
+    expect(Project.findOne).not.toHaveBeenCalled();
   });
 
   it('should return 404 when project does not exist', async () => {
     const lean = vi.fn().mockResolvedValue(null);
-    Project.findById.mockReturnValue({ lean });
+    Project.findOne.mockReturnValue({ lean });
 
     await expect(
       getProjectById(connection, projectId),
@@ -145,14 +151,17 @@ describe('Project Service Tests', () => {
     };
 
     const lean = vi.fn().mockResolvedValue(updatedProject);
-    Project.findByIdAndUpdate.mockReturnValue({ lean });
+    Project.findOneAndUpdate.mockReturnValue({ lean });
 
     const result = await updateProject(connection, projectId, {
       name: 'Updated TenantOS',
     });
 
-    expect(Project.findByIdAndUpdate).toHaveBeenCalledWith(
-      projectId,
+    expect(Project.findOneAndUpdate).toHaveBeenCalledWith(
+      {
+        _id: projectId,
+        isDeleted: { $ne: true },
+      },
       { $set: { name: 'Updated TenantOS' } },
       { new: true, runValidators: true },
     );
@@ -170,12 +179,12 @@ describe('Project Service Tests', () => {
       statusCode: 400,
     });
 
-    expect(Project.findByIdAndUpdate).not.toHaveBeenCalled();
+    expect(Project.findOneAndUpdate).not.toHaveBeenCalled();
   });
 
   it('should return 404 when updating a missing project', async () => {
     const lean = vi.fn().mockResolvedValue(null);
-    Project.findByIdAndUpdate.mockReturnValue({ lean });
+    Project.findOneAndUpdate.mockReturnValue({ lean });
 
     await expect(
       updateProject(connection, projectId, {
@@ -188,9 +197,9 @@ describe('Project Service Tests', () => {
   });
 
   it('should return 409 when updated project code already exists', async () => {
-    Project.findByIdAndUpdate.mockReturnValue({
-    lean: vi.fn().mockRejectedValue({ code: 11000 }),
-  });
+    Project.findOneAndUpdate.mockReturnValue({
+      lean: vi.fn().mockRejectedValue({ code: 11000 }),
+    });
 
     await expect(
       updateProject(connection, projectId, {
@@ -201,5 +210,64 @@ describe('Project Service Tests', () => {
       statusCode: 409,
     });
   });
-});
 
+  it('should soft delete a project', async () => {
+    const deletedProject = {
+      ...mockProject,
+      isDeleted: true,
+      deletedAt: new Date(),
+    };
+
+    const lean = vi.fn().mockResolvedValue(deletedProject);
+    Project.findOneAndUpdate.mockReturnValue({ lean });
+
+    const result = await deleteProject(connection, projectId, 'soft');
+
+    expect(Project.findOneAndUpdate).toHaveBeenCalledWith(
+      {
+        _id: projectId,
+        isDeleted: { $ne: true },
+      },
+      {
+        $set: {
+          isDeleted: true,
+          deletedAt: expect.any(Date),
+        },
+      },
+      { new: true },
+    );
+
+    expect(result).toEqual(deletedProject);
+  });
+
+  it('should hard delete a project permanently', async () => {
+    const lean = vi.fn().mockResolvedValue(mockProject);
+    Project.findByIdAndDelete.mockReturnValue({ lean });
+
+    const result = await deleteProject(connection, projectId, 'hard');
+
+    expect(Project.findByIdAndDelete).toHaveBeenCalledWith(projectId);
+    expect(result).toEqual(mockProject);
+  });
+
+  it('should reject an invalid project ID during delete', async () => {
+    await expect(
+      deleteProject(connection, 'invalid-project-id', 'soft'),
+    ).rejects.toMatchObject({
+      message: 'Invalid project ID.',
+      statusCode: 400,
+    });
+  });
+
+  it('should return 404 when deleting a missing project', async () => {
+    const lean = vi.fn().mockResolvedValue(null);
+    Project.findOneAndUpdate.mockReturnValue({ lean });
+
+    await expect(
+      deleteProject(connection, projectId, 'soft'),
+    ).rejects.toMatchObject({
+      message: 'Project not found.',
+      statusCode: 404,
+    });
+  });
+});

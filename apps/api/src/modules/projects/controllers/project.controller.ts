@@ -1,3 +1,4 @@
+
 import type { Request, Response, NextFunction } from 'express';
 
 import {
@@ -5,11 +6,13 @@ import {
   getAllProjects,
   getProjectById,
   updateProject,
+  deleteProject,
 } from '../services/project.service.js';
 
 import type {
   CreateProjectInput,
   UpdateProjectInput,
+  ProjectDeleteMode,
 } from '../services/project.service.js';
 
 import { AppError } from '../../../utils/errors/app-error.js';
@@ -125,6 +128,52 @@ export const updateProjectController = async (
     res.status(200).json({
       success: true,
       message: 'Project updated successfully.',
+      data: project,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Delete Project - Soft Delete / Hard Delete
+export const deleteProjectController = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    if (!req.tenantContext) {
+      throw new AppError('Tenant context required.', 400);
+    }
+
+    const projectId = req.params.projectId;
+
+    if (typeof projectId !== 'string') {
+      throw new AppError('Invalid project ID.', 400);
+    }
+
+    const mode = req.query.mode;
+
+    if (mode !== 'soft' && mode !== 'hard') {
+      throw new AppError(
+        'Please provide a valid delete mode: soft or hard.',
+        400,
+      );
+    }
+
+    const project = await deleteProject(
+      req.tenantContext.connection,
+      projectId,
+      mode as ProjectDeleteMode,
+    );
+
+    res.status(200).json({
+      success: true,
+      message:
+        mode === 'soft'
+          ? 'Project soft deleted successfully.'
+          : 'Project permanently deleted successfully.',
       data: project,
       timestamp: new Date().toISOString(),
     });
