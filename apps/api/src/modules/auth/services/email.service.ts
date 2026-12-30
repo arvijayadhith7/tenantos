@@ -25,6 +25,13 @@ interface SendEmailOptions {
   errorMessage: string;
 }
 
+interface SendInvitationEmailOptions {
+  email: string;
+  tenantName: string;
+  inviterName: string;
+  invitationToken: string;
+}
+
 // Escape HTML values before inserting them into email templates.
 const escapeHtml = (value: string): string => {
   return value.replace(/[&<>"']/g, (character) => {
@@ -149,6 +156,51 @@ export const sendPasswordResetEmail = async (
         <p>This link expires in 30 minutes.</p>
 
         <p>If you did not request a password reset, ignore this email.</p>
+      </div>
+    `,
+  });
+};
+
+
+// Send Tenant Invitation Email.
+export const sendInvitationEmail = async (
+  options: SendInvitationEmailOptions,
+): Promise<void> => {
+  const { email, tenantName, inviterName, invitationToken } = options;
+
+  const invitationUrl = new URL(
+    '/accept-invitation',
+    config.FRONTEND_URL,
+  );
+
+  invitationUrl.searchParams.set('token', invitationToken);
+
+  await sendEmail({
+    email,
+    subject: `Invitation to join ${tenantName} on TenantOS`,
+    logMessage: 'Invitation email sent successfully.',
+    errorMessage: 'Unable to send invitation email.',
+    html: `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto;">
+        <h2>You have been invited to TenantOS!</h2>
+
+        <p>
+          ${escapeHtml(inviterName)} has invited you to join
+          <strong>${escapeHtml(tenantName)}</strong>.
+        </p>
+
+        <a
+          href="${escapeHtml(invitationUrl.toString())}"
+          style="display: inline-block; padding: 12px 20px;
+          background: #2563eb; color: white; text-decoration: none;
+          border-radius: 6px;"
+        >
+          Accept Invitation
+        </a>
+
+        <p>
+          If you were not expecting this invitation, you can ignore this email.
+        </p>
       </div>
     `,
   });
