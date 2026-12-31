@@ -20,7 +20,27 @@ export const validate = <T>(schema: ZodType<T>, source: RequestSource = 'body'):
       return next(new AppError(message, 400));
     }
 
-    req.validatedData = result.data;
+    const validatedResult = result.data;
+
+    if (
+      typeof validatedResult === 'object' &&
+      validatedResult !== null &&
+      !Array.isArray(validatedResult)
+    ) {
+      const existingData =
+        typeof req.validatedData === 'object' &&
+        req.validatedData !== null &&
+        !Array.isArray(req.validatedData)
+          ? req.validatedData
+          : {};
+
+      req.validatedData = {
+        ...existingData,
+        ...validatedResult,
+      };
+    } else {
+      req.validatedData = validatedResult;
+    }
 
     next();
   };
