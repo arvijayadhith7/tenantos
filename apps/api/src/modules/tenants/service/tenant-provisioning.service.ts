@@ -7,6 +7,8 @@ import { getTenantModel } from '../../../models/platform/tenant.model.js';
 import { getMembershipModel } from '../../../models/platform/membership.model.js';
 import { getTenantRegistryModel } from '../../../models/platform/tenant-registry.model.js';
 
+import { initializeTenantRbac } from '../../rbac/services/rbac-initialization.service.js';
+
 import { AppError } from '../../../utils/errors/app-error.js';
 
 interface ProvisionTenantInput {
@@ -102,7 +104,13 @@ export const provisionTenant = async ({
       provisionedAt: new Date(),
     });
 
-    // 6. Activate registry first.
+    // 6. Initialize tenant RBAC.
+    // Creates Owner, Admin and Member roles.
+    // Creates system permissions and role-permission mappings.
+    // Assigns Owner role to the tenant creator.
+    await initializeTenantRbac(tenantConnection, userId);
+
+    // 7. Activate registry first.
     // Tenant remains provisioning, so requests are still blocked.
     const activatedRegistry = await TenantRegistry.findByIdAndUpdate(
       registryId,
@@ -118,7 +126,7 @@ export const provisionTenant = async ({
       throw new Error('Failed to activate tenant registry.');
     }
 
-    // 7. Activate tenant last.
+    // 8. Activate tenant last.
     const activatedTenant = await Tenant.findByIdAndUpdate(
       tenantId,
       { status: 'active' },
@@ -137,7 +145,7 @@ export const provisionTenant = async ({
       databaseName: activatedRegistry.databaseName,
     };
   } catch (error) {
-    // 8. Recover incomplete provisioning.
+    // 9. Recover incomplete provisioning.
     const cleanupOperations: Promise<unknown>[] = [];
 
     if (registryId) {
